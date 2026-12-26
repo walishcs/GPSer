@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle broken orbital ring opening toward the NE navigation tip -->
+    <path
+        android:pathData="M77.78,46.27 A25,25 0 1,1 61.73,30.22"
+        android:strokeColor="#4DFFFFFF"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round" />
+
+    <!-- Navigation dart: bright upper-left facet -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M71,37 L35,51 L51,57 Z" />
+
+    <!-- Navigation dart: subtle Apple silver lower-right facet -->
+    <path
+        android:fillColor="#C7C7CC"
+        android:pathData="M71,37 L51,57 L57,73 Z" />
+</vector>

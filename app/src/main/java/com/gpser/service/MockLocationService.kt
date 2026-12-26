@@ -1,0 +1,1124 @@
+package com.gpser.service
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import android.os.SystemClock
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.gpser.MainActivity
+import com.gpser.R
+import com.gpser.data.MapPreferencesStore
+import com.gpser.domain.MockControllerStore
+import com.gpser.domain.RandomWalkEngine
+import com.gpser.domain.RouteSimulationEngine
+import com.gpser.domain.SimulationTick
+import com.gpser.domain.StepResult
+import com.gpser.fixed.FixedPointSessionStore
+import com.gpser.location.AndroidLocationInjector
+import com.gpser.location.CompositeLocationInjector
+import com.gpser.location.FusedLocationDiagnosticsStore
+import com.gpser.location.FusedLocationInjector
+import com.gpser.location.distanceMeters
+import com.gpser.model.DEFAULT_TARGET
+import com.gpser.model.ENHANCED_STARTUP_BURST_COUNT
+import com.gpser.model.ENHANCED_STARTUP_BURST_INTERVAL_MS
+import com.gpser.model.ENHANCED_UPDATE_INTERVAL_MS
+import com.gpser.model.MOVING_UPDATE_INTERVAL_MS
+import com.gpser.model.MockState
+import com.gpser.model.MovementMode
+import com.gpser.model.MovementPoint
+import com.gpser.model.MovementState
+import com.gpser.model.PlannedRoute
+import com.gpser.model.RandomWalkConfig
+import com.gpser.model.RestorationState
+import com.gpser.model.RouteProgress
+import com.gpser.model.STATIONARY_UPDATE_INTERVAL_MS
+import com.gpser.model.SpeedProfile
+import com.gpser.model.THIRD_PARTY_COMPATIBILITY_INTERVAL_MS
+import com.gpser.model.THIRD_PARTY_COMPATIBILITY_WARMUP_MS
+import com.gpser.model.THIRD_PARTY_RECOVERY_BURST_COUNT
+import com.gpser.model.TargetLocation
+import com.gpser.model.TravelMode
+import com.gpser.model.evaluateRestorationState
+import com.gpser.simulation.EnvironmentProfile
+import com.gpser.simulation.LocationSimulationEngine
+import com.gpser.util.MockEnvironmentChecker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+
+class MockLocationService : Service() {
+
+    private lateinit var injector: CompositeLocationInjector
+    private val controller = MockControllerStore.instance
+    private lateinit var mapPreferencesStore: MapPreferencesStore
+    private val randomWalkEngine = RandomWalkEngine()
+    private val routeSimulationEngine = RouteSimulationEngine()
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val lifecycleGate = ServiceLifecycleGenerationGate()
+    private val recoveryBurstPolicy = RecoveryBurstPolicy(THIRD_PARTY_RECOVERY_BURST_COUNT)
+
+    private var randomWalkJob: Job? = null
+    private var routeMovementJob: Job? = null
+    private var joystickMovementJob: Job? = null
+    private var injectionLoopJob: Job? = null
+    private var restorationJob: Job? = null
+    private var simulationEngine: LocationSimulationEngine? = null
+    private var currentRawFixedTarget: TargetLocation? = null
+    private var currentInjectedTarget: TargetLocation? = null
+    private var thirdPartyCompatibilityUntilMillis = 0L
+    private var explicitStop = false
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var lastNotificationContent: String? = null
+    private var lastNotificationAtMillis = 0L
+    private var joystickActiveMoving = false
+
+    override fun onCreate() {
+        super.onCreate()
+        createNotificationChannel(this)
+        mapPreferencesStore = MapPreferencesStore(this)
+        val onInjectionError: (String) -> Unit = { error ->
+            handleInjectorError(error)
+        }
+        injector = CompositeLocationInjector(
+            injectors = listOf(
+                AndroidLocationInjector(
+                    context = this,
+                    updateIntervalMs = ENHANCED_UPDATE_INTERVAL_MS,
+                    onError = onInjectionError,
+                    onInjected = { report ->
+                        handleInjectionReport(report)
+                    },
+                ),
+                FusedLocationInjector(
+                    context = this,
+                    updateIntervalMs = ENHANCED_UPDATE_INTERVAL_MS,
+                    onError = onInjectionError,
+                ),
+            ),
+            onError = onInjectionError,
+        )
+        observeJoystickInput()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_START -> beginServiceStart()
+            ACTION_PAUSE -> handlePause()
+            ACTION_STOP_MOVEMENT_AND_FIX -> handleStopMovementAndFix()
+            ACTION_TELEPORT -> handleTeleport()
+            ACTION_RESTABILIZE_FIXED -> {
+                val persistedMovementMode = runBlocking { mapPreferencesStore.getMovementMode() }
+                when (
+                    resolveRestabilizeDispatch(
+                        movementMode = controller.movementMode.value,
+                        persistedMovementMode = persistedMovementMode,
+                        state = controller.state.value,
+                        hasSimulationSession = simulationEngine != null,
+                    )
+                ) {
+                    RestabilizeDispatch.START -> beginServiceStart()
+                    RestabilizeDispatch.RESTABILIZE -> restabilizeFixedTarget()
+                    RestabilizeDispatch.IGNORE -> Unit
+                }
+            }
+            ACTION_STOP -> {
+                explicitStop = true
+                setKeepRunning(false)
+                handleStop(startId)
+            }
+
+            else -> {
+                if (shouldKeepRunning()) {
+                    lifecycleGate.beginStart()
+                    handleStart()
+                }
+            }
+        }
+        return START_REDELIVER_INTENT
+    }
+
+    private fun beginServiceStart() {
+        lifecycleGate.beginStart()
+        explicitStop = false
+        setKeepRunning(true)
+        restorationJob?.cancel()
+        restorationJob = null
+        handleStart()
+    }
+
+    private fun handleStart() {
+        controller.resetRestorationState()
+        val initialContent = getRunningContentText()
+        startForeground(NOTIFICATION_ID, buildNotification(initialContent))
+        lastNotificationContent = initialContent
+        lastNotificationAtMillis = SystemClock.elapsedRealtime()
+
+        val missingPermissions = MockEnvironmentChecker.missingLocationPermissions(this)
+        if (missingPermissions.isNotEmpty()) {
+            failStartup(
+                message = "缺少權限：${missingPermissions.joinToString()}",
+                cleanupStartedComponents = true,
+                stopService = true,
+            )
+            return
+        }
+
+        if (!MockEnvironmentChecker.isSystemLocationEnabled(this)) {
+            failStartup(
+                message = "請先開啟系統定位服務",
+                cleanupStartedComponents = true,
+                stopService = true,
+            )
+            return
+        }
+
+        if (!MockEnvironmentChecker.isMockLocationAppSelected(this)) {
+            failStartup(
+                message = "請在開發人員選項中將 GPSer 設為模擬位置應用程式",
+                cleanupStartedComponents = true,
+                stopService = true,
+            )
+            return
+        }
+
+        val selectedTarget = runBlocking { mapPreferencesStore.getTargetOrNull() } ?: DEFAULT_TARGET
+        val movementMode = runBlocking { mapPreferencesStore.getMovementMode() }
+        val startupPlanResult = buildMovementStartupPlan(
+            movementMode = movementMode,
+            movementState = controller.movementState.value,
+            movementTrace = controller.movementTrace.value,
+            movementCenter = controller.movementCenter.value,
+            currentTarget = controller.target.value,
+            selectedTarget = selectedTarget,
+            plannedRoute = controller.plannedRoute.value,
+            routeProgress = controller.routeProgress.value,
+        )
+        val startupPlan = when (startupPlanResult) {
+            is MovementStartupPlanResult.Ready -> startupPlanResult.plan
+            is MovementStartupPlanResult.Failure -> {
+                failStartup(
+                    message = startupPlanResult.message,
+                    cleanupStartedComponents = true,
+                    stopService = true,
+                )
+                return
+            }
+        }
+
+        stopRandomWalkLoop()
+        stopRouteMovementLoop()
+        stopInjectionLoop()
+
+        val initialInjectTarget = startupPlan.movementStartTarget
+        if (startupPlan.movementMode == MovementMode.FIXED) {
+            currentRawFixedTarget = initialInjectTarget
+            currentInjectedTarget = initialInjectTarget
+            FixedPointSessionStore.start(
+                rawTarget = initialInjectTarget,
+                injectedTarget = initialInjectTarget,
+                nowElapsedRealtimeMillis = SystemClock.elapsedRealtime(),
+            )
+        } else {
+            currentRawFixedTarget = null
+            currentInjectedTarget = null
+            FixedPointSessionStore.resetToIdle()
+        }
+
+        simulationEngine = LocationSimulationEngine(
+            initialTarget = initialInjectTarget,
+            initialMovementMode = startupPlan.movementMode,
+            initialEnvironment = environmentFor(startupPlan.movementMode),
+        )
+        injector.start(initialInjectTarget)
+        controller.onServiceStarted(initialInjectTarget)
+        publishInjectorHealth()
+
+        thirdPartyCompatibilityUntilMillis = System.currentTimeMillis() + THIRD_PARTY_COMPATIBILITY_WARMUP_MS
+        recoveryBurstPolicy.reset()
+        startInjectionLoop(startupPlan.movementMode)
+
+        when (startupPlan.movementMode) {
+            MovementMode.RANDOM_WALK -> {
+                acquireBoundedWakeLock()
+                val config = runBlocking { mapPreferencesStore.getRandomWalkConfig() }
+                controller.onMovementModeChanged(MovementMode.RANDOM_WALK)
+                if (startupPlan.resumingRandomWalk) {
+                    controller.onMovementResumed()
+                } else {
+                    controller.onMovementStarted(
+                        centerTarget = startupPlan.movementCenterTarget,
+                        startPoint = MovementPoint(
+                            lat = startupPlan.movementStartTarget.latitude,
+                            lng = startupPlan.movementStartTarget.longitude,
+                            timestampMs = System.currentTimeMillis(),
+                        ),
+                    )
+                }
+                startRandomWalkLoop(
+                    centerTarget = startupPlan.movementCenterTarget,
+                    currentTarget = startupPlan.movementStartTarget,
+                    config = config,
+                )
+            }
+
+            MovementMode.POINT_TO_POINT_NAV,
+            MovementMode.CUSTOM_ROUTE -> {
+                val plannedRoute = startupPlan.plannedRoute ?: run {
+                    failStartup(
+                        message = "請先規劃並確認路線",
+                        cleanupStartedComponents = true,
+                        stopService = true,
+                    )
+                    return
+                }
+                acquireBoundedWakeLock()
+                controller.onMovementModeChanged(startupPlan.movementMode)
+                if (startupPlan.resumingRoute) {
+                    controller.onMovementResumed()
+                }
+                startRouteMovementLoop(
+                    plannedRoute = plannedRoute,
+                    initialProgress = controller.routeProgress.value,
+                )
+            }
+
+            MovementMode.FIXED -> {
+                releaseWakeLock()
+                controller.onMovementModeChanged(MovementMode.FIXED)
+            }
+        }
+
+        refreshNotification(force = true)
+    }
+
+    private fun handleStopMovementAndFix() {
+        val state = controller.state.value
+        if (state != MockState.Running && state != MockState.Paused) {
+            return
+        }
+        stopRandomWalkLoop()
+        stopRouteMovementLoop()
+        joystickActiveMoving = false
+
+        val anchoredPoint = controller.target.value
+        val anchoredName = when (anchoredPoint.name.trim()) {
+            "", "路線移動中", "隨機步行", "搖桿移動中", "路線起點" -> "目前停留點"
+            else -> anchoredPoint.name
+        }
+        val anchoredTarget = TargetLocation(
+            name = anchoredName,
+            latitude = anchoredPoint.latitude,
+            longitude = anchoredPoint.longitude,
+        )
+        anchorFixedAt(anchoredTarget)
+        controller.onStoppedMovementAndFixed(anchoredTarget)
+        releaseWakeLock()
+        refreshNotification(force = true)
+    }
+
+    private fun handleTeleport() {
+        val state = controller.state.value
+        if ((state != MockState.Running && state != MockState.Paused) || simulationEngine == null) {
+            beginServiceStart()
+            return
+        }
+        stopRandomWalkLoop()
+        stopRouteMovementLoop()
+        joystickActiveMoving = false
+
+        val nextTarget = runBlocking { mapPreferencesStore.getTargetOrNull() } ?: DEFAULT_TARGET
+        val largeJump = isLargeFixedTargetJump(currentInjectedTarget, nextTarget)
+        anchorFixedAt(nextTarget)
+        controller.onStoppedMovementAndFixed(nextTarget)
+        thirdPartyCompatibilityUntilMillis = System.currentTimeMillis() + THIRD_PARTY_COMPATIBILITY_WARMUP_MS
+        recoveryBurstPolicy.force(
+            if (largeJump) ENHANCED_STARTUP_BURST_COUNT else THIRD_PARTY_RECOVERY_BURST_COUNT,
+        )
+        releaseWakeLock()
+        refreshNotification(force = true)
+    }
+
+    private fun anchorFixedAt(target: TargetLocation) {
+        currentRawFixedTarget = target
+        currentInjectedTarget = target
+        injector.updateTarget(target)
+        simulationEngine?.reset(
+            target = target,
+            movementMode = MovementMode.FIXED,
+            environment = EnvironmentProfile.OUTDOOR_OPEN,
+        )
+        FixedPointSessionStore.restart(
+            rawTarget = target,
+            injectedTarget = target,
+            nowElapsedRealtimeMillis = SystemClock.elapsedRealtime(),
+        )
+        serviceScope.launch {
+            mapPreferencesStore.saveTarget(target)
+            mapPreferencesStore.setMovementMode(MovementMode.FIXED)
+        }
+    }
+
+    private fun observeJoystickInput() {
+        joystickMovementJob?.cancel()
+        joystickMovementJob = serviceScope.launch {
+            JoystickInputBridge.vector.collectLatest { vector ->
+                if (!vector.isActive) {
+                    if (joystickActiveMoving) {
+                        joystickActiveMoving = false
+                        val stopped = controller.target.value.copy(name = "搖桿停留點")
+                        anchorFixedAt(stopped)
+                        controller.onStoppedMovementAndFixed(stopped)
+                        releaseWakeLock()
+                        refreshNotification(force = true)
+                    }
+                    return@collectLatest
+                }
+
+                if (simulationEngine == null) {
+                    return@collectLatest
+                }
+
+                stopRandomWalkLoop()
+                stopRouteMovementLoop()
+                joystickActiveMoving = true
+                acquireBoundedWakeLock()
+
+                val baseSpeedMps = SpeedProfile.from(vector.travelMode).avgSpeedMps
+                var lastTickMs = SystemClock.elapsedRealtime()
+                while (isActive && vector.isActive) {
+                    delay(JOYSTICK_STEP_INTERVAL_MS)
+                    val nowMs = SystemClock.elapsedRealtime()
+                    val dtSeconds = ((nowMs - lastTickMs).coerceIn(50L, 1_000L)) / 1000.0
+                    lastTickMs = nowMs
+
+                    val speedMps = baseSpeedMps * vector.magnitude.toDouble()
+                    val current = controller.target.value
+                    val (nextLat, nextLng) = moveCoordinateByMeters(
+                        latitude = current.latitude,
+                        longitude = current.longitude,
+                        bearingDegrees = vector.bearingDegrees,
+                        distanceMeters = speedMps * dtSeconds,
+                    )
+                    val nextTarget = TargetLocation(
+                        name = "搖桿移動中",
+                        latitude = nextLat,
+                        longitude = nextLng,
+                    )
+                    injector.updateTarget(nextTarget)
+                    simulationEngine?.updateTarget(
+                        target = nextTarget,
+                        movementMode = MovementMode.RANDOM_WALK,
+                        environment = if (vector.travelMode == TravelMode.CAR) {
+                            EnvironmentProfile.MOVING_VEHICLE
+                        } else {
+                            EnvironmentProfile.OUTDOOR_OPEN
+                        },
+                        speedMps = speedMps,
+                        bearingDegrees = vector.bearingDegrees,
+                    )
+                    controller.updateTarget(nextTarget)
+                    refreshNotification(force = false)
+                }
+            }
+        }
+    }
+
+    private fun failStartup(
+        message: String,
+        cleanupStartedComponents: Boolean,
+        stopService: Boolean,
+    ) {
+        if (cleanupStartedComponents) {
+            if (controller.movementMode.value == MovementMode.FIXED) {
+                FixedPointSessionStore.stop()
+            }
+            stopRandomWalkLoop()
+            stopRouteMovementLoop()
+            stopInjectionLoop()
+            if (::injector.isInitialized) {
+                injector.stop()
+            }
+            releaseWakeLock()
+            setKeepRunning(false)
+        }
+        controller.onError(message)
+        refreshNotification(force = true)
+        if (stopService) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+        }
+    }
+
+    private fun startRandomWalkLoop(
+        centerTarget: TargetLocation,
+        currentTarget: TargetLocation,
+        config: RandomWalkConfig,
+    ) {
+        val normalized = config.normalized()
+        val center = MovementPoint(
+            lat = centerTarget.latitude,
+            lng = centerTarget.longitude,
+            timestampMs = System.currentTimeMillis(),
+        )
+        randomWalkJob = serviceScope.launch {
+            var current = MovementPoint(
+                lat = currentTarget.latitude,
+                lng = currentTarget.longitude,
+                timestampMs = System.currentTimeMillis(),
+            )
+            var heading: Double? = null
+
+            while (isActive) {
+                delay(normalized.stepIntervalMs)
+                val step = randomWalkEngine.nextStep(
+                    center = center,
+                    current = current,
+                    previousHeadingDeg = heading,
+                    config = normalized,
+                    nowMs = System.currentTimeMillis(),
+                )
+
+                when (step) {
+                    is StepResult.Moved -> {
+                        current = step.point
+                        heading = step.headingDeg
+                        val displayTarget = TargetLocation(
+                            name = "隨機步行",
+                            latitude = step.point.lat,
+                            longitude = step.point.lng,
+                        )
+                        injector.updateTarget(displayTarget)
+                        simulationEngine?.updateTarget(
+                            target = displayTarget,
+                            movementMode = MovementMode.RANDOM_WALK,
+                            environment = environmentFor(MovementMode.RANDOM_WALK),
+                            speedMps = step.speedMps,
+                            bearingDegrees = step.headingDeg,
+                        )
+                        controller.updateTarget(displayTarget)
+                        controller.onMovementProgress(
+                            point = step.point,
+                            speedMps = step.speedMps,
+                            distanceFromCenterMeters = step.distanceFromCenterMeters,
+                        )
+                        refreshNotification(force = false)
+                    }
+
+                    is StepResult.ReachedBoundary -> {
+                        val reachedTarget = TargetLocation(
+                            name = "步行停留點",
+                            latitude = step.point.lat,
+                            longitude = step.point.lng,
+                        )
+                        anchorFixedAt(reachedTarget)
+                        controller.updateTarget(reachedTarget)
+                        controller.onMovementProgress(
+                            point = step.point,
+                            speedMps = 0.0,
+                            distanceFromCenterMeters = step.distanceFromCenterMeters,
+                        )
+                        controller.onMovementReachedBoundary(step.distanceFromCenterMeters)
+                        controller.onMovementModeChanged(MovementMode.FIXED)
+                        releaseWakeLock()
+                        refreshNotification(force = true)
+                        break
+                    }
+                }
+            }
+        }
+    }
+
+    private fun startRouteMovementLoop(
+        plannedRoute: PlannedRoute,
+        initialProgress: RouteProgress?,
+    ) {
+        val now = System.currentTimeMillis()
+        val startDistance = initialProgress?.traveledMeters ?: 0.0
+        val session = routeSimulationEngine.createSession(
+            route = plannedRoute,
+            mode = plannedRoute.mode,
+            startTimeMs = now,
+            initialTraveledMeters = startDistance,
+        )
+        val startTick = session.currentProgress(now)
+        val startPoint = startTick.point
+        val startTarget = TargetLocation(
+            name = "路線起點",
+            latitude = startPoint.lat,
+            longitude = startPoint.lng,
+        )
+        injector.updateTarget(startTarget)
+        simulationEngine?.updateTarget(
+            target = startTarget,
+            movementMode = plannedRoute.mode.toMovementMode(),
+            environment = EnvironmentProfile.MOVING_VEHICLE,
+        )
+        controller.updateTarget(startTarget)
+        controller.onRouteSimulationStarted(
+            route = plannedRoute,
+            startPoint = MovementPoint(startPoint.lat, startPoint.lng, startPoint.ts),
+            initialProgress = startTick.progress,
+        )
+
+        routeMovementJob = serviceScope.launch {
+            while (isActive) {
+                delay(MOVING_UPDATE_INTERVAL_MS)
+                val tick = session.advance(System.currentTimeMillis())
+                publishRouteTick(tick = tick)
+                if (tick.reachedDestination) {
+                    val arrivedTarget = TargetLocation(
+                        name = "已抵達位置",
+                        latitude = tick.point.lat,
+                        longitude = tick.point.lng,
+                    )
+                    anchorFixedAt(arrivedTarget)
+                    controller.updateTarget(arrivedTarget)
+                    controller.onRouteSimulationReachedDestination(
+                        point = MovementPoint(
+                            lat = tick.point.lat,
+                            lng = tick.point.lng,
+                            timestampMs = tick.point.ts,
+                        ),
+                        progress = tick.progress,
+                    )
+                    releaseWakeLock()
+                    refreshNotification(force = true)
+                    break
+                }
+            }
+        }
+    }
+
+    private fun publishRouteTick(tick: SimulationTick) {
+        val displayTarget = TargetLocation(
+            name = "路線移動中",
+            latitude = tick.point.lat,
+            longitude = tick.point.lng,
+        )
+        injector.updateTarget(displayTarget)
+        simulationEngine?.updateTarget(
+            target = displayTarget,
+            movementMode = controller.movementMode.value,
+            environment = EnvironmentProfile.MOVING_VEHICLE,
+            speedMps = tick.speedMps,
+            bearingDegrees = tick.bearingDegrees,
+        )
+        controller.updateTarget(displayTarget)
+        controller.onRouteSimulationProgress(
+            point = MovementPoint(
+                lat = tick.point.lat,
+                lng = tick.point.lng,
+                timestampMs = tick.point.ts,
+            ),
+            speedMps = tick.speedMps,
+            progress = tick.progress,
+        )
+        refreshNotification(force = false)
+    }
+
+    private fun stopRandomWalkLoop() {
+        randomWalkJob?.cancel()
+        randomWalkJob = null
+    }
+
+    private fun stopRouteMovementLoop() {
+        routeMovementJob?.cancel()
+        routeMovementJob = null
+    }
+
+    private fun startInjectionLoop(mode: MovementMode) {
+        injectionLoopJob?.cancel()
+        injectionLoopJob = serviceScope.launch {
+            if (mode == MovementMode.FIXED) {
+                FixedPointSessionStore.onBursting()
+            }
+            repeat(ENHANCED_STARTUP_BURST_COUNT) {
+                if (!isActive) {
+                    return@launch
+                }
+                injectNextSample()
+                delay(ENHANCED_STARTUP_BURST_INTERVAL_MS)
+            }
+            if (mode == MovementMode.FIXED) {
+                FixedPointSessionStore.onSettling()
+            }
+            while (isActive) {
+                injectNextSample()
+                delay(nextSteadyInjectionDelayMillis())
+            }
+        }
+    }
+
+    private fun injectNextSample() {
+        val sample = simulationEngine?.nextSample() ?: run {
+            controller.onError("缺少定位模擬引擎")
+            return
+        }
+        injector.inject(sample)
+        publishInjectorHealth()
+    }
+
+    private fun handleInjectorError(error: String) {
+        if (::injector.isInitialized) {
+            publishInjectorHealth()
+        } else {
+            controller.onError(error)
+        }
+        refreshNotification(force = true)
+    }
+
+    private fun publishInjectorHealth() {
+        controller.onInjectorStatus(injector.aggregateStatus())
+    }
+
+    private fun nextSteadyInjectionDelayMillis(): Long {
+        if (recoveryBurstPolicy.consumeFastInterval()) {
+            return ENHANCED_STARTUP_BURST_INTERVAL_MS
+        }
+        if (joystickActiveMoving) {
+            return MOVING_UPDATE_INTERVAL_MS
+        }
+        if (System.currentTimeMillis() < thirdPartyCompatibilityUntilMillis) {
+            return THIRD_PARTY_COMPATIBILITY_INTERVAL_MS
+        }
+        return when (controller.movementMode.value) {
+            MovementMode.FIXED -> STATIONARY_UPDATE_INTERVAL_MS
+            MovementMode.RANDOM_WALK,
+            MovementMode.POINT_TO_POINT_NAV,
+            MovementMode.CUSTOM_ROUTE -> MOVING_UPDATE_INTERVAL_MS
+        }
+    }
+
+    private fun stopInjectionLoop() {
+        injectionLoopJob?.cancel()
+        injectionLoopJob = null
+        simulationEngine = null
+        thirdPartyCompatibilityUntilMillis = 0L
+        recoveryBurstPolicy.reset()
+    }
+
+    private fun handleInjectionReport(report: com.gpser.model.InjectionReport) {
+        controller.onInjected(report)
+        recoveryBurstPolicy.onReport(report.recoveryStatus != null)
+    }
+
+    private fun restabilizeFixedTarget() {
+        if (
+            controller.movementMode.value != MovementMode.FIXED ||
+            (controller.state.value != MockState.Running && controller.state.value != MockState.Paused) ||
+            simulationEngine == null
+        ) {
+            return
+        }
+        val rawTarget = runBlocking { mapPreferencesStore.getTargetOrNull() } ?: currentRawFixedTarget ?: DEFAULT_TARGET
+        val largeJump = isLargeFixedTargetJump(currentInjectedTarget, rawTarget)
+
+        anchorFixedAt(rawTarget)
+        controller.onServiceStarted(rawTarget)
+        thirdPartyCompatibilityUntilMillis = System.currentTimeMillis() + THIRD_PARTY_COMPATIBILITY_WARMUP_MS
+        recoveryBurstPolicy.force(
+            if (largeJump) THIRD_PARTY_RECOVERY_BURST_COUNT else (THIRD_PARTY_RECOVERY_BURST_COUNT / 2).coerceAtLeast(1),
+        )
+        refreshNotification(force = true)
+    }
+
+    private fun handlePause() {
+        if (controller.state.value == MockState.Idle) {
+            return
+        }
+        stopRandomWalkLoop()
+        stopRouteMovementLoop()
+        simulationEngine?.stopMotion()
+        if (controller.movementMode.value != MovementMode.FIXED) {
+            controller.onMovementPaused()
+        }
+        controller.onServicePaused()
+        releaseWakeLock()
+        refreshNotification(force = true)
+    }
+
+    private fun handleStop(startId: Int) {
+        val stopToken = lifecycleGate.beginStop()
+        restorationJob?.cancel()
+        restorationJob = serviceScope.launch {
+            val cleanupStarted = lifecycleGate.runIfCurrent(stopToken) {
+                controller.onRestorationStarted()
+                if (controller.movementMode.value == MovementMode.FIXED) {
+                    FixedPointSessionStore.stop()
+                }
+                joystickActiveMoving = false
+                stopRandomWalkLoop()
+                stopRouteMovementLoop()
+                stopInjectionLoop()
+                injector.stop()
+            }
+            if (!cleanupStarted) {
+                return@launch
+            }
+
+            val restorationState = awaitRestorationState()
+            lifecycleGate.runIfCurrent(stopToken) {
+                publishInjectorHealth()
+                releaseWakeLock()
+                controller.onServiceStopped(restorationState)
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelfResult(startId)
+            }
+        }
+    }
+
+    private suspend fun awaitRestorationState(): RestorationState {
+        val deadlineMillis = System.currentTimeMillis() + RESTORATION_TIMEOUT_MS
+        while (true) {
+            injector.aggregateStatus()
+            val fused = FusedLocationDiagnosticsStore.state.value
+            val state = evaluateRestorationState(
+                fusedMockModeEnabled = fused.mockModeEnabled,
+                fusedMockModePending = fused.mockModePending,
+                timedOut = System.currentTimeMillis() >= deadlineMillis,
+            )
+            if (state != RestorationState.CLEANING) {
+                return state
+            }
+            delay(RESTORATION_POLL_INTERVAL_MS)
+        }
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        if (shouldKeepRunning()) {
+            ContextCompat.startForegroundService(this, startIntent(this))
+        }
+    }
+
+    override fun onDestroy() {
+        joystickMovementJob?.cancel()
+        stopRandomWalkLoop()
+        stopRouteMovementLoop()
+        stopInjectionLoop()
+        if (!explicitStop) {
+            injector.cleanup()
+        }
+        releaseWakeLock()
+        serviceScope.cancel()
+        if (!explicitStop && shouldKeepRunning()) {
+            ContextCompat.startForegroundService(this, startIntent(this))
+        }
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun refreshNotification(force: Boolean = false) {
+        val content = resolveContentText()
+        val now = SystemClock.elapsedRealtime()
+        if (!force) {
+            if (content == lastNotificationContent) {
+                return
+            }
+            if (now - lastNotificationAtMillis < NOTIFICATION_THROTTLE_MS) {
+                return
+            }
+        }
+        lastNotificationContent = content
+        lastNotificationAtMillis = now
+        NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, buildNotification(content))
+    }
+
+    private fun acquireBoundedWakeLock() {
+        val powerManager = getSystemService(PowerManager::class.java) ?: return
+        val lock = wakeLock ?: powerManager.newWakeLock(
+            PowerManager.PARTIAL_WAKE_LOCK,
+            "gpser:mock-move",
+        ).apply {
+            setReferenceCounted(false)
+            wakeLock = this
+        }
+        if (!lock.isHeld) {
+            lock.acquire(MOVEMENT_WAKELOCK_TIMEOUT_MS)
+        }
+    }
+
+    private fun releaseWakeLock() {
+        runCatching {
+            if (wakeLock?.isHeld == true) {
+                wakeLock?.release()
+            }
+        }
+        wakeLock = null
+    }
+
+    private fun shouldKeepRunning(): Boolean {
+        return getSharedPreferences(SERVICE_PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_KEEP_RUNNING, false)
+    }
+
+    private fun setKeepRunning(keepRunning: Boolean) {
+        getSharedPreferences(SERVICE_PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_KEEP_RUNNING, keepRunning)
+            .apply()
+    }
+
+    private fun resolveContentText(): String {
+        return when (val state = controller.state.value) {
+            MockState.Running -> {
+                if (joystickActiveMoving) {
+                    return "搖桿移動中"
+                }
+                when (controller.movementMode.value) {
+                    MovementMode.RANDOM_WALK -> {
+                        when (controller.movementState.value) {
+                            MovementState.Walking -> getRunningContentText()
+                            MovementState.ReachedBoundary -> "${getRunningContentText()} / 已達邊界"
+                            MovementState.Paused -> getPausedContentText()
+                            else -> getRunningContentText()
+                        }
+                    }
+
+                    MovementMode.POINT_TO_POINT_NAV,
+                    MovementMode.CUSTOM_ROUTE -> {
+                        when (controller.movementState.value) {
+                            MovementState.ReachedDestination -> "已抵達終點，已固定目前位置"
+                            MovementState.Paused -> getPausedContentText()
+                            else -> getRunningContentText()
+                        }
+                    }
+
+                    MovementMode.FIXED -> getRunningContentText()
+                }
+            }
+
+            MockState.Paused -> getPausedContentText()
+            MockState.Idle -> "服務未執行"
+            is MockState.Error -> "${getString(R.string.notification_content_error)}：${state.message}"
+        }
+    }
+
+    private fun getRunningContentText(): String {
+        val modeLabel = when (controller.movementMode.value) {
+            MovementMode.FIXED -> "固定定位"
+            MovementMode.RANDOM_WALK -> "隨機步行"
+            MovementMode.POINT_TO_POINT_NAV -> "兩點導航"
+            MovementMode.CUSTOM_ROUTE -> "指定路線"
+        }
+        return getString(
+            R.string.notification_content_running,
+            modeLabel,
+            controller.target.value.name,
+        )
+    }
+
+    private fun getPausedContentText(): String {
+        return "已暫停移動，維持目前位置"
+    }
+
+    private fun environmentFor(mode: MovementMode): EnvironmentProfile {
+        return when (mode) {
+            MovementMode.FIXED -> EnvironmentProfile.OUTDOOR_OPEN
+            MovementMode.RANDOM_WALK -> EnvironmentProfile.OUTDOOR_OPEN
+            MovementMode.POINT_TO_POINT_NAV,
+            MovementMode.CUSTOM_ROUTE -> EnvironmentProfile.MOVING_VEHICLE
+        }
+    }
+
+    private fun TravelMode.toMovementMode(): MovementMode {
+        return when (this) {
+            TravelMode.WALK,
+            TravelMode.BIKE,
+            TravelMode.CAR -> MovementMode.POINT_TO_POINT_NAV
+        }
+    }
+
+    private fun buildNotification(content: String): Notification {
+        val openAppIntent = Intent(this, MainActivity::class.java)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val pendingIntent = PendingIntent.getActivity(this, 0, openAppIntent, flags)
+
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_location_notification)
+            .setContentTitle(getString(R.string.notification_title))
+            .setContentText(content)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(pendingIntent)
+            .build()
+    }
+
+    companion object {
+        const val CHANNEL_ID = "mock_location_channel"
+        const val NOTIFICATION_ID = 10001
+
+        private const val ACTION_PREFIX = "com.gpser.action"
+        const val ACTION_START = "$ACTION_PREFIX.START"
+        const val ACTION_PAUSE = "$ACTION_PREFIX.PAUSE"
+        const val ACTION_STOP = "$ACTION_PREFIX.STOP"
+        const val ACTION_STOP_MOVEMENT_AND_FIX = "$ACTION_PREFIX.STOP_MOVEMENT_AND_FIX"
+        const val ACTION_TELEPORT = "$ACTION_PREFIX.TELEPORT"
+        const val ACTION_RESTABILIZE_FIXED = "$ACTION_PREFIX.RESTABILIZE_FIXED"
+        private const val SERVICE_PREFS = "service_prefs"
+        private const val KEY_KEEP_RUNNING = "keep_running"
+        private const val RESTORATION_TIMEOUT_MS = 3_000L
+        private const val RESTORATION_POLL_INTERVAL_MS = 100L
+        private const val NOTIFICATION_THROTTLE_MS = 15_000L
+        private const val MOVEMENT_WAKELOCK_TIMEOUT_MS = 5 * 60 * 1_000L
+        private const val JOYSTICK_STEP_INTERVAL_MS = 250L
+
+        fun startIntent(context: Context): Intent {
+            return Intent(context, MockLocationService::class.java).setAction(ACTION_START)
+        }
+
+        fun pauseIntent(context: Context): Intent {
+            return Intent(context, MockLocationService::class.java).setAction(ACTION_PAUSE)
+        }
+
+        fun stopIntent(context: Context): Intent {
+            return Intent(context, MockLocationService::class.java).setAction(ACTION_STOP)
+        }
+
+        fun stopMovementAndFixIntent(context: Context): Intent {
+            return Intent(context, MockLocationService::class.java).setAction(ACTION_STOP_MOVEMENT_AND_FIX)
+        }
+
+        fun teleportIntent(context: Context): Intent {
+            return Intent(context, MockLocationService::class.java).setAction(ACTION_TELEPORT)
+        }
+
+        fun restabilizeFixedIntent(context: Context): Intent {
+            return Intent(context, MockLocationService::class.java).setAction(ACTION_RESTABILIZE_FIXED)
+        }
+
+        fun createNotificationChannel(context: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                return
+            }
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.notification_channel_name),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = context.getString(R.string.notification_channel_desc)
+            }
+            manager.createNotificationChannel(channel)
+        }
+    }
+}
+
+internal enum class RestabilizeDispatch {
+    START,
+    RESTABILIZE,
+    IGNORE,
+}
+
+internal fun resolveRestabilizeDispatch(
+    movementMode: MovementMode,
+    persistedMovementMode: MovementMode,
+    state: MockState,
+    hasSimulationSession: Boolean,
+): RestabilizeDispatch {
+    val active = state == MockState.Running || state == MockState.Paused
+    return when {
+        active && movementMode != MovementMode.FIXED -> RestabilizeDispatch.IGNORE
+        !hasSimulationSession && persistedMovementMode != MovementMode.FIXED -> RestabilizeDispatch.IGNORE
+        !hasSimulationSession -> RestabilizeDispatch.START
+        active -> RestabilizeDispatch.RESTABILIZE
+        else -> RestabilizeDispatch.START
+    }
+}
+
+internal class ServiceLifecycleGenerationGate {
+    private var generation = 0L
+
+    @Synchronized
+    fun beginStart(): Long {
+        generation += 1L
+        return generation
+    }
+
+    @Synchronized
+    fun beginStop(): Long {
+        generation += 1L
+        return generation
+    }
+
+    @Synchronized
+    fun runIfCurrent(token: Long, action: () -> Unit): Boolean {
+        if (token != generation) {
+            return false
+        }
+        action()
+        return true
+    }
+}
+
+internal class RecoveryBurstPolicy(
+    private val burstCount: Int,
+) {
+    private var recoveryActive = false
+    private var remaining = 0
+
+    @Synchronized
+    fun onReport(isRecovery: Boolean) {
+        if (isRecovery && !recoveryActive) {
+            remaining = burstCount
+        }
+        recoveryActive = isRecovery
+    }
+
+    @Synchronized
+    fun consumeFastInterval(): Boolean {
+        if (remaining <= 0) {
+            return false
+        }
+        remaining -= 1
+        return true
+    }
+
+    @Synchronized
+    fun force(count: Int = burstCount) {
+        remaining = count.coerceAtLeast(0)
+        recoveryActive = true
+    }
+
+    @Synchronized
+    fun reset() {
+        recoveryActive = false
+        remaining = 0
+    }
+}
+
+internal fun isLargeFixedTargetJump(
+    previous: TargetLocation?,
+    next: TargetLocation,
+    thresholdMeters: Double = 2_000.0,
+): Boolean {
+    if (previous == null) {
+        return false
+    }
+    return distanceMeters(
+        startLatitude = previous.latitude,
+        startLongitude = previous.longitude,
+        endLatitude = next.latitude,
+        endLongitude = next.longitude,
+    ) >= thresholdMeters
+}

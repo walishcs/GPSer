@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">GPSer</string>
+    <string name="notification_channel_name">定位模擬服務</string>
+    <string name="notification_channel_desc">持續向系統注入模擬定位</string>
+    <string name="notification_title">GPSer 定位模擬執行中</string>
+    <string name="notification_content_running">正在模擬：%1$s / %2$s</string>
+    <string name="notification_content_paused">定位模擬已暫停</string>
+    <string name="notification_content_error">定位模擬發生異常</string>
+</resources>
