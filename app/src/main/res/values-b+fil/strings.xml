@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Foreground notification -->
+    <string name="notification_channel_name">Serbisyo ng Simulasyon ng Lokasyon</string>
+    <string name="notification_channel_desc">Patuloy na nagpapadala ng simulated na lokasyon sa system</string>
+    <string name="notification_title">Aktibo ang GPSer Location Simulation</string>
+    <string name="notification_content_running">Nagsi-simulate: %1$s / %2$s</string>
+    <string name="notification_content_paused">Naka-pause ang simulasyon ng lokasyon</string>
+    <string name="notification_content_error">May error sa simulasyon ng lokasyon</string>
+    <string name="notification_joystick_moving">Gumagalaw gamit ang joystick</string>
+    <string name="notification_reached_boundary">%1$s / Naabot ang hangganan</string>
+    <string name="notification_reached_destination">Nakarating sa destinasyon at nakapirmi rito</string>
+    <string name="notification_service_idle">Hindi aktibo ang serbisyo</string>
+    <string name="notification_paused_holding">Naka-pause ang galaw, nananatili sa kasalukuyang lokasyon</string>
+
+    <!-- Travel modes -->
+    <string name="mode_walk">Lakad</string>
+    <string name="mode_bike">Bisikleta</string>
+    <string name="mode_scooter">Motor</string>
+    <string name="mode_car">Kotse</string>
+    <string name="mode_turbo">Turbo</string>
+    <string name="speed_approx_kmh">~%1$d km/h</string>
+
+    <!-- Map controls & search -->
+    <string name="search_placeholder">Maghanap ng lugar o ilagay ang coordinates</string>
+    <string name="cd_clear_search">I-clear ang paghahanap</string>
+    <string name="cd_menu_settings">Menu at mga setting</string>
+    <string name="cd_zoom_in">Palakihin ang mapa</string>
+    <string name="cd_zoom_out">Paliitin ang mapa</string>
+    <string name="cd_floating_joystick">Floating joystick</string>
+    <string name="cd_recenter_map">Bumalik sa kasalukuyang lokasyon</string>
+    <string name="search_recent_title">Mga kamakailang hinanap</string>
+    <string name="action_clear">I-clear</string>
+    <string name="cd_delete_search_history">Burahin ang kasaysayan ng paghahanap</string>
+    <string name="search_loading">Naghahanap…</string>
+    <string name="chip_favorites">Mga Paborito</string>
+    <string name="chip_custom_route">Custom na Ruta</string>
+    <string name="chip_random_walk">Random na Lakad</string>
+
+    <!-- Anchor & destination panels -->
+    <string name="cd_bookmark_current">I-save ang lokasyong ito</string>
+    <string name="cd_bookmark_target">I-save ang destinasyon</string>
+    <string name="cd_clear_destination">Alisin ang napili</string>
+    <string name="hint_select_next_destination">I-tap ang mapa o maghanap para pumili ng susunod na destinasyon</string>
+    <string name="hint_select_start_or_fix">I-tap ang mapa para pumili ng simula, o ipirmi rito</string>
+    <string name="action_disable_simulation">Ihinto ang Mock</string>
+    <string name="action_fix_here">Ipirmi Rito</string>
+    <string name="route_planning">Nagpaplano ng ruta…</string>
+    <string name="route_distance_eta">%1$s · ~%2$s</string>
+    <string name="route_straight_distance">%1$s, %2$s · Diretso %3$s</string>
+    <string name="action_start_navigation">Simulan ang Ruta</string>
+    <string name="action_direct_jump">Direktang Talunan</string>
+    <string name="action_set_initial_point">Itakda at Ipirmi</string>
+    <string name="action_plan_route">Planuhin</string>
+
+    <!-- Active movement panel -->
+    <string name="movement_navigating">Naglalakbay sa ruta</string>
+    <string name="movement_custom_route">Sumusunod sa custom na ruta</string>
+    <string name="movement_random_walk">Naglalakad nang random</string>
+    <string name="movement_fixed">Nakapirming lokasyon</string>
+    <string name="movement_paused">Naka-pause ang paggalaw</string>
+    <string name="movement_remaining">%1$s natitira · ~%2$s</string>
+    <string name="movement_distance_from_center">%1$s mula sa gitna</string>
+    <string name="action_resume">Ituloy</string>
+    <string name="action_pause">I-pause</string>
+    <string name="action_stop_and_fix">Itigil Dito</string>
+
+    <!-- Custom route & random walk panels -->
+    <string name="custom_route_title">Custom na Ruta</string>
+    <string name="custom_route_hint">I-tap ang mapa para magdagdag ng punto (%1$d kasama ang simula)</string>
+    <string name="cd_close_custom_route">Isara ang custom na ruta</string>
+    <string name="custom_route_snap_to_road">Itugma sa kalsada</string>
+    <string name="action_saved_routes">Naka-save</string>
+    <string name="cd_undo_point">I-undo ang punto</string>
+    <string name="cd_clear_route">I-clear ang ruta</string>
+    <string name="action_start_route">Simulan ang Custom na Ruta</string>
+    <string name="random_walk_title">Random na Lakad</string>
+    <string name="random_walk_radius_hint">Nakasentro rito, radius na %1$d m</string>
+    <string name="cd_close">Isara</string>
+    <string name="action_start_random_walk">Simulan ang Random na Lakad</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_jump_title">Direktang tumalon sa lokasyong ito?</string>
+    <string name="dialog_jump_body">Agad nitong ililipat ang simulated na lokasyon sa destinasyon nang hindi dumadaan sa totoong ruta.</string>
+    <string name="dialog_jump_target">Target: %1$s</string>
+    <string name="dialog_jump_distance">Diretsong distansya: %1$s</string>
+    <string name="action_confirm_jump">Kumpirmahin</string>
+    <string name="action_cancel">Kanselahin</string>
+    <string name="dialog_add_favorite_title">Idagdag sa Mga Paborito</string>
+    <string name="field_name">Pangalan</string>
+    <string name="action_save">I-save</string>
+
+    <!-- Sheets & menu -->
+    <string name="menu_joystick_disable">I-off ang Floating Joystick</string>
+    <string name="menu_joystick_enable">I-on ang Floating Joystick</string>
+    <string name="menu_joystick_subtitle">Kontrolin ang galaw sa ibabaw ng ibang app</string>
+    <string name="menu_disable_sim_title">Ihinto ang Simulasyon ng Lokasyon</string>
+    <string name="menu_disable_sim_subtitle">Alisin ang mock provider at ibalik ang totoong GPS</string>
+    <string name="menu_language_title">Wika</string>
+    <string name="menu_language_subtitle">Kasalukuyan: %1$s</string>
+    <string name="menu_settings_title">Mga Pahintulot at System Setup</string>
+    <string name="menu_settings_subtitle">Mock location app, lokasyon, overlay, at baterya</string>
+    <string name="menu_diagnostics_title">Diagnostics ng Lokasyon</string>
+    <string name="menu_diagnostics_subtitle">Tingnan ang status ng GPS / Network / Fused at ulat</string>
+    <string name="sheet_language_title">Pumili ng Wika</string>
+    <string name="lang_follow_system">Sundan ang System</string>
+    <string name="sheet_favorites_title">Mga Paborito</string>
+    <string name="action_save_current_location">I-save ang Kasalukuyan</string>
+    <string name="favorites_empty">Wala pang naka-save na lugar. I-tap ang kahit anong punto sa mapa para i-save.</string>
+    <string name="cd_delete_favorite">Burahin ang paborito</string>
+    <string name="sheet_saved_routes_title">Mga Naka-save na Ruta</string>
+    <string name="cd_delete_route">Burahin ang ruta</string>
+
+    <!-- Status summary -->
+    <string name="status_idle">Hindi pa nasisimulan</string>
+    <string name="status_simulating_at">Nagsi-simulate: %1$s</string>
+    <string name="status_paused">Naka-pause ang galaw, nananatili sa kasalukuyang lokasyon</string>
+    <string name="status_error">Error sa simulasyon</string>
+    <string name="status_random_walk">Naglalakad nang random</string>
+    <string name="status_route_moving">Nagsi-simulate ng ruta</string>
+
+    <!-- Distance & duration units -->
+    <string name="distance_km">%1$.1f km</string>
+    <string name="distance_m">%1$d m</string>
+    <string name="duration_sec">%1$d seg</string>
+    <string name="duration_min">%1$d min</string>
+    <string name="duration_hour_min">%1$d oras %2$d min</string>
+
+    <!-- Onboarding screen -->
+    <string name="onboarding_title">Setup ng System</string>
+    <string name="onboarding_subtitle">Kumpletuhin ang mga kailangang pahintulot upang magamit ang GPSer</string>
+    <string name="cd_recheck">Suriin muli</string>
+    <string name="onboarding_section_required">Kinakailangan</string>
+    <string name="onboarding_mock_app_title">Piliin ang Mock Location App</string>
+    <string name="onboarding_mock_app_ready">Napili na ang GPSer</string>
+    <string name="onboarding_mock_app_pending">Sa Developer Options, itakda ang “Select mock location app” sa GPSer</string>
+    <string name="onboarding_mock_app_action">Developer Options</string>
+    <string name="onboarding_location_title">I-on ang Lokasyon ng System</string>
+    <string name="onboarding_location_ready">Naka-on ang serbisyo ng lokasyon</string>
+    <string name="onboarding_location_pending">I-on ang lokasyon ng system para mabasa ng ibang app ang mock coordinates</string>
+    <string name="onboarding_location_action">Mga Setting ng Lokasyon</string>
+    <string name="onboarding_permission_title">Payagan ang Eksaktong Lokasyon</string>
+    <string name="onboarding_permission_ready">Pinayagan na ang eksaktong lokasyon</string>
+    <string name="onboarding_permission_pending">Payagan ang lokasyon at i-on ang “Use precise location”</string>
+    <string name="onboarding_permission_action">Mga Pahintulot</string>
+    <string name="onboarding_section_optional">Opsyonal at Baterya</string>
+    <string name="onboarding_overlay_title">Pahintulot sa Floating Joystick</string>
+    <string name="onboarding_overlay_ready">Pinayagan ang pagpapakita sa ibabaw ng ibang app</string>
+    <string name="onboarding_overlay_pending">I-on upang magamit ang floating joystick sa ibabaw ng ibang app</string>
+    <string name="onboarding_overlay_action">Overlay Permission</string>
+    <string name="onboarding_notification_title">Abiso habang Tumatakbo</string>
+    <string name="onboarding_notification_ready">Naka-on ang foreground notification</string>
+    <string name="onboarding_notification_pending">Nagpapakita ng status; opsyonal para sa pangunahing gamit</string>
+    <string name="onboarding_notification_action">Mga Abiso</string>
+    <string name="onboarding_battery_title">Pag-optimize ng Baterya</string>
+    <string name="onboarding_battery_ready">Naka-set sa walang limitasyon</string>
+    <string name="onboarding_battery_pending">Itakda sa walang limitasyon kung nahihinto ng system ang mahabang ruta</string>
+    <string name="onboarding_battery_action">Mga Setting ng Baterya</string>
+    <string name="onboarding_cta_start">Simulan ang GPSer</string>
+    <string name="onboarding_cta_grant_location">Payagan ang Eksaktong Lokasyon</string>
+    <string name="cd_completed">Tapos na</string>
+
+    <!-- Diagnostic screen -->
+    <string name="cd_back">Bumalik</string>
+    <string name="diag_title">Diagnostics ng Lokasyon</string>
+    <string name="cd_refresh">I-refresh</string>
+    <string name="diag_verdict_header">Hatol · %1$s</string>
+    <string name="diag_section_channels">Mga Channel ng Lokasyon</string>
+    <string name="diag_label_overall">Pangkalahatan</string>
+    <string name="diag_label_mode">Mode</string>
+    <string name="diag_label_restoration">Pagpapanumbalik</string>
+    <string name="diag_label_fused_available">Available ang Fused</string>
+    <string name="diag_label_fused_mock">Fused Mock</string>
+    <string name="diag_label_fused_error">Error sa Fused</string>
+    <string name="diag_yes">Oo</string>
+    <string name="diag_no">Hindi</string>
+    <string name="diag_enabled">Naka-on</string>
+    <string name="diag_disabled">Naka-off</string>
+    <string name="diag_section_cache">Cache ng System</string>
+    <string name="diag_section_device">Device at Kapaligiran</string>
+    <string name="diag_label_device">Device</string>
+    <string name="diag_label_mock_app">Mock Location App</string>
+    <string name="diag_configured">Nakatakda</string>
+    <string name="diag_not_configured">Hindi Nakatakda</string>
+    <string name="diag_label_permissions">Mga Pahintulot</string>
+    <string name="diag_permissions_complete">Kumpleto</string>
+    <string name="diag_label_checked_at">Oras ng Pagsusuri</string>
+    <string name="diag_report_clip_label">Ulat ng Diagnostics ng GPSer</string>
+    <string name="diag_action_copy_report">Kopyahin ang Ulat</string>
+    <string name="diag_action_recheck">Suriin Muli</string>
+    <string name="diag_fixed_readiness_header">Katatagan ng Fixed Point · %1$d/100</string>
+    <string name="diag_label_state">Estado</string>
+    <string name="diag_action_restabilize">Patatagin Muli ang Lokasyon</string>
+    <string name="diag_no_readable_location">Walang mabasang lokasyon</string>
+    <string name="diag_verdict_ok">Maayos</string>
+    <string name="diag_verdict_warning">Kailangang Suriin</string>
+    <string name="diag_verdict_blocked">Naharang</string>
+    <string name="diag_fp_idle">Hindi Aktibo</string>
+    <string name="diag_fp_starting">Nagsisimula</string>
+    <string name="diag_fp_bursting">Mabilis na Pagsusulat</string>
+    <string name="diag_fp_settling">Pinatatatag</string>
+    <string name="diag_fp_ready">Matatag</string>
+    <string name="diag_fp_degraded">Bahagyang Gumagana</string>
+    <string name="diag_fp_blocked">Naharang</string>
+    <string name="diag_fp_stopped">Hininto</string>
+    <string name="diag_mode_fixed">Nakapirming Lokasyon</string>
+    <string name="diag_mode_random_walk">Random na Lakad</string>
+    <string name="diag_mode_point_to_point">Point-to-Point</string>
+    <string name="diag_mode_custom_route">Custom na Ruta</string>
+    <string name="diag_restore_not_requested">Hindi Hiniling</string>
+    <string name="diag_restore_cleaning">Pinapatay</string>
+    <string name="diag_restore_restored">Naka-off</string>
+    <string name="diag_restore_attention">Kailangang Suriin</string>
+
+    <!-- Toasts, errors & generated place labels -->
+    <string name="toast_grant_location_permission">Payagan muna ang pahintulot sa lokasyon</string>
+    <string name="toast_enable_system_location">I-on muna ang lokasyon ng system</string>
+    <string name="toast_select_mock_app">Piliin muna ang GPSer bilang mock location app</string>
+    <string name="toast_jumped_to">Tumalon sa %1$s</string>
+    <string name="toast_fixed_at">Nakapirmi sa %1$s</string>
+    <string name="toast_enable_overlay_permission">I-on muna ang “Display over other apps”</string>
+    <string name="toast_imported_location">Na-import na lokasyon: %1$s</string>
+    <string name="toast_nav_started">Nagsimula ang nabigasyon</string>
+    <string name="toast_custom_route_started">Nagsimula ang custom na ruta</string>
+    <string name="toast_random_walk_started">Nagsimula ang random na lakad</string>
+    <string name="toast_stopped_and_fixed">Huminto at nakapirmi rito</string>
+    <string name="toast_disabling_simulation">Inihihinto ang simulasyon ng lokasyon</string>
+    <string name="toast_restabilizing">Pinatatatag muli ang lokasyon</string>
+    <string name="toast_invalid_shared_location">Hindi mabasa ang ibinahaging lokasyon</string>
+    <string name="err_missing_permissions">Kulang ang mga pahintulot</string>
+    <string name="err_missing_permissions_list">Mga kulang na pahintulot: %1$s</string>
+    <string name="err_enable_system_location">I-on muna ang serbisyo ng lokasyon ng system</string>
+    <string name="err_select_mock_app">Itakda ang GPSer bilang mock location app sa Developer Options</string>
+    <string name="err_plan_route_first">Magplano at kumpirmahin muna ang ruta</string>
+    <string name="err_missing_sim_engine">Hindi magamit ang simulation engine</string>
+    <string name="err_select_destination_first">Pumili muna ng destinasyon</string>
+    <string name="err_mark_at_least_one_point">Maglagay ng kahit isang destinasyon sa mapa</string>
+    <string name="err_search_failed">Nabigo ang paghahanap</string>
+    <string name="err_no_route_found">Walang mahanap na ruta</string>
+    <string name="err_route_plan_failed">Nabigo ang pagpaplano ng ruta</string>
+    <string name="label_coordinate_location">Coordinates</string>
+    <string name="label_searched_place">Napiling Lugar</string>
+    <string name="label_map_pin">Pin sa Mapa</string>
+    <string name="label_route_to">Patungong %1$s</string>
+    <string name="label_navigation_route">Ruta ng Nabigasyon</string>
+    <string name="label_route_start">Simula ng Ruta</string>
+    <string name="label_custom_route_named">Custom na Ruta-%1$d</string>
+    <string name="label_current_anchor">Kasalukuyang Hinto</string>
+    <string name="label_joystick_anchor">Hinto ng Joystick</string>
+    <string name="label_joystick_moving">Galaw ng Joystick</string>
+    <string name="label_random_walk_moving">Random na Lakad</string>
+    <string name="label_walk_anchor">Hinto ng Lakad</string>
+    <string name="label_arrived_location">Narating na Lokasyon</string>
+    <string name="label_route_moving">Gumagalaw sa Ruta</string>
+</resources>

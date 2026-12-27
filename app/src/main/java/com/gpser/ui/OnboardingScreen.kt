@@ -34,8 +34,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.gpser.R
 import com.gpser.ui.haptics.rememberGpserHaptics
 import com.gpser.ui.theme.GpserColors
 
@@ -86,7 +88,15 @@ fun OnboardingScreen(
                         .height(50.dp)
                         .testTag("onboarding_continue"),
                 ) {
-                    Text(if (locationPermissionsReady) "開始使用 GPSer" else "授予精確位置權限")
+                    Text(
+                        stringResource(
+                            if (locationPermissionsReady) {
+                                R.string.onboarding_cta_start
+                            } else {
+                                R.string.onboarding_cta_grant_location
+                            },
+                        ),
+                    )
                 }
             }
         },
@@ -106,11 +116,11 @@ fun OnboardingScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "系統設定",
+                    text = stringResource(R.string.onboarding_title),
                     style = MaterialTheme.typography.headlineMedium,
                 )
                 Text(
-                    text = "完成必要權限後即可開始使用 GPSer",
+                    text = stringResource(R.string.onboarding_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = GpserColors.SecondaryGray,
                 )
@@ -123,7 +133,7 @@ fun OnboardingScreen(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
-                    contentDescription = "重新檢查",
+                    contentDescription = stringResource(R.string.cd_recheck),
                     tint = GpserColors.InkBlack,
                 )
             }
@@ -131,81 +141,93 @@ fun OnboardingScreen(
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        SectionLabel("必要設定")
+        SectionLabel(stringResource(R.string.onboarding_section_required))
 
         SetupItemCard(
-            title = "指定模擬位置 App",
-            detail = if (isMockAppSelected) {
-                "已指定 GPSer"
-            } else {
-                "在開發人員選項中，將「模擬位置應用程式」設為 GPSer"
-            },
+            title = stringResource(R.string.onboarding_mock_app_title),
+            detail = stringResource(
+                if (isMockAppSelected) {
+                    R.string.onboarding_mock_app_ready
+                } else {
+                    R.string.onboarding_mock_app_pending
+                },
+            ),
             ready = isMockAppSelected,
-            actionLabel = "開啟開發人員選項",
+            actionLabel = stringResource(R.string.onboarding_mock_app_action),
             onAction = onOpenDeveloperOptions,
         )
 
         SetupItemCard(
-            title = "開啟系統定位",
-            detail = if (isSystemLocationEnabled) {
-                "系統定位服務已開啟"
-            } else {
-                "請開啟系統定位，供目標 App 讀取模擬座標"
-            },
+            title = stringResource(R.string.onboarding_location_title),
+            detail = stringResource(
+                if (isSystemLocationEnabled) {
+                    R.string.onboarding_location_ready
+                } else {
+                    R.string.onboarding_location_pending
+                },
+            ),
             ready = isSystemLocationEnabled,
-            actionLabel = "開啟定位設定",
+            actionLabel = stringResource(R.string.onboarding_location_action),
             onAction = onOpenLocationSettings,
         )
 
         SetupItemCard(
-            title = "允許精確位置權限",
-            detail = if (locationPermissionsReady) {
-                "已授予精確位置權限"
-            } else {
-                "允許定位並開啟「使用精確位置」"
-            },
+            title = stringResource(R.string.onboarding_permission_title),
+            detail = stringResource(
+                if (locationPermissionsReady) {
+                    R.string.onboarding_permission_ready
+                } else {
+                    R.string.onboarding_permission_pending
+                },
+            ),
             ready = locationPermissionsReady,
-            actionLabel = "權限設定",
+            actionLabel = stringResource(R.string.onboarding_permission_action),
             onAction = onOpenAppSettings,
         )
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        SectionLabel("選用功能與背景省電")
+        SectionLabel(stringResource(R.string.onboarding_section_optional))
 
         SetupItemCard(
-            title = "懸浮搖桿權限",
-            detail = if (canDrawOverlays) {
-                "已允許顯示在其他應用程式上層"
-            } else {
-                "開啟後可在其他 App 上方直接使用懸浮搖桿移動"
-            },
+            title = stringResource(R.string.onboarding_overlay_title),
+            detail = stringResource(
+                if (canDrawOverlays) {
+                    R.string.onboarding_overlay_ready
+                } else {
+                    R.string.onboarding_overlay_pending
+                },
+            ),
             ready = canDrawOverlays,
-            actionLabel = "開啟懸浮窗權限",
+            actionLabel = stringResource(R.string.onboarding_overlay_action),
             onAction = onOpenOverlaySettings,
         )
 
         SetupItemCard(
-            title = "執行通知",
-            detail = if (areNotificationsEnabled) {
-                "已開啟前景通知"
-            } else {
-                "用來查看定位狀態，不開啟不影響運作"
-            },
+            title = stringResource(R.string.onboarding_notification_title),
+            detail = stringResource(
+                if (areNotificationsEnabled) {
+                    R.string.onboarding_notification_ready
+                } else {
+                    R.string.onboarding_notification_pending
+                },
+            ),
             ready = areNotificationsEnabled,
-            actionLabel = "通知設定",
+            actionLabel = stringResource(R.string.onboarding_notification_action),
             onAction = onOpenNotificationSettings,
         )
 
         SetupItemCard(
-            title = "電池最佳化例外",
-            detail = if (isIgnoringBatteryOptimizations) {
-                "已設為不受限制"
-            } else {
-                "若長時間背景導航容易被系統中止，可設為不受限制"
-            },
+            title = stringResource(R.string.onboarding_battery_title),
+            detail = stringResource(
+                if (isIgnoringBatteryOptimizations) {
+                    R.string.onboarding_battery_ready
+                } else {
+                    R.string.onboarding_battery_pending
+                },
+            ),
             ready = isIgnoringBatteryOptimizations,
-            actionLabel = "電池設定",
+            actionLabel = stringResource(R.string.onboarding_battery_action),
             onAction = onOpenBatterySettings,
         )
 
@@ -258,7 +280,7 @@ private fun SetupItemCard(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Check,
-                            contentDescription = "已完成",
+                            contentDescription = stringResource(R.string.cd_completed),
                             tint = GpserColors.PureWhite,
                             modifier = Modifier.size(14.dp),
                         )

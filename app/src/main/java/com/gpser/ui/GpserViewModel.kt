@@ -1,8 +1,11 @@
 package com.gpser.ui
 
+import android.content.Context
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.gpser.R
 import com.gpser.data.FavoriteLocationRepository
 import com.gpser.data.MapPreferencesStore
 import com.gpser.data.PlaceSearchRepository
@@ -27,6 +30,7 @@ import com.gpser.model.RoutePoint
 import com.gpser.model.TargetLocation
 import com.gpser.model.TravelMode
 import com.gpser.service.JoystickInputBridge
+import com.gpser.util.AppLocaleManager
 import com.gpser.util.AppSessionMetrics
 import com.gpser.util.SharedLocationParser
 import kotlinx.coroutines.CancellationException
@@ -50,7 +54,13 @@ class GpserViewModel(
     private val routePlanner: RoutePlanner,
     private val controller: MockController,
     private val customRouteBuilder: CustomRouteBuilder = CustomRouteBuilder(),
+    private val appContext: Context? = null,
 ) : ViewModel() {
+
+    private fun resString(@StringRes id: Int, fallback: String, vararg args: Any): String {
+        val ctx = appContext ?: return fallback
+        return AppLocaleManager.wrapContext(ctx).getString(id, *args)
+    }
 
     private val _uiState = MutableStateFlow(GpserUiState())
     val uiState: StateFlow<GpserUiState> = _uiState.asStateFlow()
@@ -96,7 +106,7 @@ class GpserViewModel(
         if (parsedCoord != null) {
             val coordSuggestion = PlaceSuggestion(
                 id = "coord_direct",
-                title = "座標位置",
+                title = resString(R.string.label_coordinate_location, "Coordinates"),
                 subtitle = "%.6f, %.6f".format(parsedCoord.latitude, parsedCoord.longitude),
                 lat = parsedCoord.latitude,
                 lng = parsedCoord.longitude,
@@ -132,7 +142,7 @@ class GpserViewModel(
                     _uiState.update {
                         it.copy(
                             isSearching = false,
-                            searchError = error.message ?: "搜尋失敗",
+                            searchError = error.message ?: resString(R.string.err_search_failed, "Search failed"),
                         )
                     }
                 }
@@ -141,7 +151,9 @@ class GpserViewModel(
 
     fun onSuggestionSelected(suggestion: PlaceSuggestion) {
         val target = TargetLocation(
-            name = suggestion.title.ifBlank { suggestion.subtitle.ifBlank { "搜尋地點" } },
+            name = suggestion.title.ifBlank {
+                suggestion.subtitle.ifBlank { resString(R.string.label_searched_place, "Selected Place") }
+            },
             latitude = suggestion.lat,
             longitude = suggestion.lng,
         )
@@ -161,7 +173,7 @@ class GpserViewModel(
 
     fun onSearchHistorySelected(item: RecentSelection) {
         val target = TargetLocation(
-            name = item.label.ifBlank { "搜尋地點" },
+            name = item.label.ifBlank { resString(R.string.label_searched_place, "Selected Place") },
             latitude = item.lat,
             longitude = item.lng,
         )
@@ -204,7 +216,7 @@ class GpserViewModel(
             MapToolMode.NAVIGATION,
             MapToolMode.RANDOM_WALK -> {
                 val tapped = TargetLocation(
-                    name = "地圖選點",
+                    name = resString(R.string.label_map_pin, "Dropped Pin"),
                     latitude = lat,
                     longitude = lng,
                 )
@@ -392,7 +404,7 @@ class GpserViewModel(
     fun prepareNavigationStart(onReady: (PlannedRoute) -> Unit, onError: (String) -> Unit) {
         val state = _uiState.value
         val destination = state.selectedDestination ?: run {
-            onError("請先選擇目的地")
+            onError(resString(R.string.err_select_destination_first, "Please select a destination first"))
             return
         }
         val existingReady = state.pointToPointRouteState as? PlannedRouteState.Ready
@@ -419,7 +431,7 @@ class GpserViewModel(
                 launchPlannedNavigation(route, onReady)
             }.onFailure { err ->
                 if (err is CancellationException) throw err
-                val msg = err.message ?: "找不到可行路線"
+                val msg = err.message ?: resString(R.string.err_no_route_found, "No feasible route found")
                 _uiState.update {
                     it.copy(
                         pointToPointRouteState = PlannedRouteState.Error(msg),
@@ -441,8 +453,9 @@ class GpserViewModel(
             mapPreferencesStore.saveTarget(start)
             mapPreferencesStore.setMovementMode(MovementMode.POINT_TO_POINT_NAV)
             routeRepository.saveRoute(
-                name = _uiState.value.selectedDestination?.name?.let { "前往 $it" }
-                    ?: "導航路線",
+                name = _uiState.value.selectedDestination?.name?.let {
+                    resString(R.string.label_route_to, "To $it", it)
+                } ?: resString(R.string.label_navigation_route, "Navigation Route"),
                 route = route,
                 inputMode = RouteInputMode.PIN_POINTS,
                 snapToRoad = true,
@@ -454,7 +467,7 @@ class GpserViewModel(
     fun prepareCustomRouteStart(onReady: (PlannedRoute) -> Unit, onError: (String) -> Unit) {
         val draft = _uiState.value.customRouteDraft
         if (draft.points.size < 2) {
-            onError("請在地圖上至少標記一個目的地")
+            onError(resString(R.string.err_mark_at_least_one_point, "Please mark at least one destination"))
             return
         }
         viewModelScope.launch {
@@ -467,7 +480,7 @@ class GpserViewModel(
                 }
             }
             result.onSuccess { route ->
-                val start = route.points.first().toTarget("路線起點")
+                val start = route.points.first().toTarget(resString(R.string.label_route_start, "Route Start"))
                 _uiState.update { it.copy(customRouteState = PlannedRouteState.Ready(route)) }
                 controller.onMovementModeChanged(MovementMode.CUSTOM_ROUTE)
                 controller.onTravelModeChanged(route.mode)
@@ -475,8 +488,9 @@ class GpserViewModel(
                 controller.updateTarget(start)
                 mapPreferencesStore.saveTarget(start)
                 mapPreferencesStore.setMovementMode(MovementMode.CUSTOM_ROUTE)
+                val routeSuffix = (System.currentTimeMillis() % 10000).toInt()
                 routeRepository.saveRoute(
-                    name = "自訂路線-${System.currentTimeMillis() % 10000}",
+                    name = resString(R.string.label_custom_route_named, "Custom Route-$routeSuffix", routeSuffix),
                     route = route,
                     inputMode = draft.inputMode,
                     snapToRoad = draft.snapToRoad,
@@ -484,7 +498,7 @@ class GpserViewModel(
                 onReady(route)
             }.onFailure { err ->
                 if (err is CancellationException) throw err
-                val msg = err.message ?: "路線規劃失敗"
+                val msg = err.message ?: resString(R.string.err_route_plan_failed, "Route planning failed")
                 _uiState.update {
                     it.copy(
                         customRouteState = PlannedRouteState.Error(msg),
@@ -623,7 +637,7 @@ class GpserViewModel(
                 }
             }.onFailure { err ->
                 if (err is CancellationException) throw err
-                val msg = err.message ?: "找不到可行路線"
+                val msg = err.message ?: resString(R.string.err_no_route_found, "No feasible route found")
                 _uiState.update {
                     it.copy(
                         pointToPointRouteState = PlannedRouteState.Error(msg),
@@ -763,6 +777,7 @@ class GpserViewModelFactory(
     private val placeSearchRepository: PlaceSearchRepository,
     private val routePlanner: RoutePlanner,
     private val controller: MockController,
+    private val appContext: Context? = null,
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -774,6 +789,7 @@ class GpserViewModelFactory(
                 placeSearchRepository = placeSearchRepository,
                 routePlanner = routePlanner,
                 controller = controller,
+                appContext = appContext,
             ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.simpleName}")

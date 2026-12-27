@@ -98,7 +98,8 @@ class NominatimRemoteClient(
             readTimeout = 6000
             setRequestProperty("User-Agent", userAgent)
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("Accept-Language", "zh-TW,zh-Hant;q=0.9,en;q=0.8")
+            val activeLang = java.util.Locale.getDefault().toLanguageTag().ifBlank { "en" }
+            setRequestProperty("Accept-Language", "$activeLang,en;q=0.7")
         }
 
         return try {
@@ -175,7 +176,8 @@ class PhotonPlaceSearchRemoteClient(
             connectTimeout = 6000
             readTimeout = 6000
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("Accept-Language", "zh-TW,zh-Hant;q=0.9,en;q=0.8")
+            val activeLang = java.util.Locale.getDefault().toLanguageTag().ifBlank { "en" }
+            setRequestProperty("Accept-Language", "$activeLang,en;q=0.7")
         }
 
         return try {

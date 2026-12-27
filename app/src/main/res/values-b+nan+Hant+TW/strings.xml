@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Foreground notification -->
+    <string name="notification_channel_name">定位模擬服務</string>
+    <string name="notification_channel_desc">繼續對系統送出模擬定位</string>
+    <string name="notification_title">GPSer 當咧模擬定位</string>
+    <string name="notification_content_running">當咧模擬：%1$s / %2$s</string>
+    <string name="notification_content_paused">模擬定位暫停矣</string>
+    <string name="notification_content_error">模擬定位出問題矣</string>
+    <string name="notification_joystick_moving">當咧用搖桿振動</string>
+    <string name="notification_reached_boundary">%1$s / 到邊界矣</string>
+    <string name="notification_reached_destination">到終點矣，已經固定佇這馬的所在</string>
+    <string name="notification_service_idle">服務猶未開</string>
+    <string name="notification_paused_holding">振動暫停矣，維持這馬的所在</string>
+
+    <!-- Travel modes -->
+    <string name="mode_walk">行路</string>
+    <string name="mode_bike">鐵馬</string>
+    <string name="mode_scooter">oo-tóo-bái</string>
+    <string name="mode_car">駛車</string>
+    <string name="mode_turbo">極速</string>
+    <string name="speed_approx_kmh">大約 %1$d km/h</string>
+
+    <!-- Map controls & search -->
+    <string name="search_placeholder">揣所在抑是拍經緯度</string>
+    <string name="cd_clear_search">消除揣尋</string>
+    <string name="cd_menu_settings">選單佮設定</string>
+    <string name="cd_zoom_in">放大地圖</string>
+    <string name="cd_zoom_out">縮小地圖</string>
+    <string name="cd_floating_joystick">懸浮搖桿</string>
+    <string name="cd_recenter_map">轉去這馬的所在</string>
+    <string name="search_recent_title">最近揣過的</string>
+    <string name="action_clear">消除</string>
+    <string name="cd_delete_search_history">刣掉揣尋紀錄</string>
+    <string name="search_loading">當咧揣…</string>
+    <string name="chip_favorites">捷咧用的所在</string>
+    <string name="chip_custom_route">家己排路線</string>
+    <string name="chip_random_walk">四界踅</string>
+
+    <!-- Anchor & destination panels -->
+    <string name="cd_bookmark_current">收藏這搭</string>
+    <string name="cd_bookmark_target">收藏目標</string>
+    <string name="cd_clear_destination">取消揀點</string>
+    <string name="hint_select_next_destination">揤地圖抑是揣所在，揀後一个目標</string>
+    <string name="hint_select_start_or_fix">揤地圖揀起點，抑是直接固定佇遮</string>
+    <string name="action_disable_simulation">共模擬關掉</string>
+    <string name="action_fix_here">固定佇遮</string>
+    <string name="route_planning">當咧排路線…</string>
+    <string name="route_distance_eta">%1$s · 大約 %2$s</string>
+    <string name="route_straight_distance">%1$s, %2$s · 直線 %3$s</string>
+    <string name="action_start_navigation">開始導航</string>
+    <string name="action_direct_jump">直接跳過去</string>
+    <string name="action_set_initial_point">設做起點閣固定</string>
+    <string name="action_plan_route">排路線</string>
+
+    <!-- Active movement panel -->
+    <string name="movement_navigating">當咧導航振動</string>
+    <string name="movement_custom_route">當咧照路線行</string>
+    <string name="movement_random_walk">當咧四界踅</string>
+    <string name="movement_fixed">當咧固定定位</string>
+    <string name="movement_paused">振動暫停矣</string>
+    <string name="movement_remaining">賰 %1$s · 大約 %2$s</string>
+    <string name="movement_distance_from_center">離中心 %1$s</string>
+    <string name="action_resume">繼續</string>
+    <string name="action_pause">暫停</string>
+    <string name="action_stop_and_fix">停佇遮</string>
+
+    <!-- Custom route & random walk panels -->
+    <string name="custom_route_title">家己排路線</string>
+    <string name="custom_route_hint">照順序揤地圖加途經點（含起點攏總 %1$d 點）</string>
+    <string name="cd_close_custom_route">關掉家己排路線</string>
+    <string name="custom_route_snap_to_road">倚近道路</string>
+    <string name="action_saved_routes">存好的路線</string>
+    <string name="cd_undo_point">倒轉一點</string>
+    <string name="cd_clear_route">消除路線</string>
+    <string name="action_start_route">照路線開始行</string>
+    <string name="random_walk_title">四界踅</string>
+    <string name="random_walk_radius_hint">以這馬的所在做中心，半徑 %1$d 公尺</string>
+    <string name="cd_close">關掉</string>
+    <string name="action_start_random_walk">開始四界踅</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_jump_title">確定欲直接跳過去？</string>
+    <string name="dialog_jump_body">這會隨共模擬定位跳去目標所在，袂照實際路線行。</string>
+    <string name="dialog_jump_target">目標：%1$s</string>
+    <string name="dialog_jump_distance">直線距離：%1$s</string>
+    <string name="action_confirm_jump">確定跳過去</string>
+    <string name="action_cancel">取消</string>
+    <string name="dialog_add_favorite_title">加到捷咧用的所在</string>
+    <string name="field_name">名</string>
+    <string name="action_save">存起來</string>
+
+    <!-- Sheets & menu -->
+    <string name="menu_joystick_disable">關掉懸浮搖桿</string>
+    <string name="menu_joystick_enable">拍開懸浮搖桿</string>
+    <string name="menu_joystick_subtitle">佇別個 App 頂懸直接控制移動方向</string>
+    <string name="menu_disable_sim_title">共模擬定位關掉</string>
+    <string name="menu_disable_sim_subtitle">消除模擬通道，恢復系統真實 GPS</string>
+    <string name="menu_language_title">語言</string>
+    <string name="menu_language_subtitle">這馬：%1$s</string>
+    <string name="menu_settings_title">權限佮系統設定</string>
+    <string name="menu_settings_subtitle">模擬位置 App、定位權限、懸浮窗佮省電設定</string>
+    <string name="menu_diagnostics_title">定位診斷</string>
+    <string name="menu_diagnostics_subtitle">看 GPS / Network / Fused 通道狀態佮報告</string>
+    <string name="sheet_language_title">揀語言</string>
+    <string name="lang_follow_system">綴系統</string>
+    <string name="sheet_favorites_title">捷咧用的所在</string>
+    <string name="action_save_current_location">收藏這馬的所在</string>
+    <string name="favorites_empty">猶無收藏任何所在。佇地圖頂懸揤任何一搭就會當存起來。</string>
+    <string name="cd_delete_favorite">刣掉收藏</string>
+    <string name="sheet_saved_routes_title">存好的路線</string>
+    <string name="cd_delete_route">刣掉路線</string>
+
+    <!-- Status summary -->
+    <string name="status_idle">猶未啟動</string>
+    <string name="status_simulating_at">當咧模擬：%1$s</string>
+    <string name="status_paused">振動暫停矣，維持這馬的所在</string>
+    <string name="status_error">模擬定位出問題</string>
+    <string name="status_random_walk">當咧四界踅</string>
+    <string name="status_route_moving">當咧模擬路線</string>
+
+    <!-- Distance & duration units -->
+    <string name="distance_km">%1$.1f 公里</string>
+    <string name="distance_m">%1$d 公尺</string>
+    <string name="duration_sec">%1$d 秒</string>
+    <string name="duration_min">%1$d 分鐘</string>
+    <string name="duration_hour_min">%1$d 點鐘 %2$d 分</string>
+
+    <!-- Onboarding screen -->
+    <string name="onboarding_title">系統設定</string>
+    <string name="onboarding_subtitle">必要權限設好勢就會當開始用 GPSer</string>
+    <string name="cd_recheck">重新檢查</string>
+    <string name="onboarding_section_required">必要設定</string>
+    <string name="onboarding_mock_app_title">指定模擬位置 App</string>
+    <string name="onboarding_mock_app_ready">已經指定 GPSer</string>
+    <string name="onboarding_mock_app_pending">佇開發人員選項內底，共「模擬位置應用程式」設做 GPSer</string>
+    <string name="onboarding_mock_app_action">拍開開發人員選項</string>
+    <string name="onboarding_location_title">拍開系統定位</string>
+    <string name="onboarding_location_ready">系統定位服務已經拍開</string>
+    <string name="onboarding_location_pending">請拍開系統定位，予目標 App 讀著模擬座標</string>
+    <string name="onboarding_location_action">拍開定位設定</string>
+    <string name="onboarding_permission_title">允准精確位置權限</string>
+    <string name="onboarding_permission_ready">已經允准精確位置權限</string>
+    <string name="onboarding_permission_pending">允准定位閣拍開「使用精確位置」</string>
+    <string name="onboarding_permission_action">權限設定</string>
+    <string name="onboarding_section_optional">選用功能佮背景省電</string>
+    <string name="onboarding_overlay_title">懸浮搖桿權限</string>
+    <string name="onboarding_overlay_ready">已經允准顯示佇別個應用程式頂懸</string>
+    <string name="onboarding_overlay_pending">拍開了後就會當佇別個 App 頂懸直接用懸浮搖桿移動</string>
+    <string name="onboarding_overlay_action">拍開懸浮窗權限</string>
+    <string name="onboarding_notification_title">執行通知</string>
+    <string name="onboarding_notification_ready">已經拍開前景通知</string>
+    <string name="onboarding_notification_pending">用來確認定位狀態，無開嘛袂影響運作</string>
+    <string name="onboarding_notification_action">通知設定</string>
+    <string name="onboarding_battery_title">電池最佳化例外</string>
+    <string name="onboarding_battery_ready">已經設做無受限制</string>
+    <string name="onboarding_battery_pending">若是長途背景導航捷予系統關掉，會當設做無受限制</string>
+    <string name="onboarding_battery_action">電池設定</string>
+    <string name="onboarding_cta_start">開始用 GPSer</string>
+    <string name="onboarding_cta_grant_location">允准精確位置權限</string>
+    <string name="cd_completed">做好勢矣</string>
+
+    <!-- Diagnostic screen -->
+    <string name="cd_back">倒轉去</string>
+    <string name="diag_title">定位診斷</string>
+    <string name="cd_refresh">重整</string>
+    <string name="diag_verdict_header">診斷結果 · %1$s</string>
+    <string name="diag_section_channels">定位通道</string>
+    <string name="diag_label_overall">整體狀態</string>
+    <string name="diag_label_mode">模式</string>
+    <string name="diag_label_restoration">停止還原</string>
+    <string name="diag_label_fused_available">Fused 會當用</string>
+    <string name="diag_label_fused_mock">Fused Mock</string>
+    <string name="diag_label_fused_error">Fused 錯誤</string>
+    <string name="diag_yes">是</string>
+    <string name="diag_no">毋是</string>
+    <string name="diag_enabled">已經開</string>
+    <string name="diag_disabled">關掉</string>
+    <string name="diag_section_cache">系統回傳快取</string>
+    <string name="diag_section_device">裝置佮環境</string>
+    <string name="diag_label_device">裝置</string>
+    <string name="diag_label_mock_app">模擬位置 App</string>
+    <string name="diag_configured">設好矣</string>
+    <string name="diag_not_configured">猶未設</string>
+    <string name="diag_label_permissions">權限</string>
+    <string name="diag_permissions_complete">齊全</string>
+    <string name="diag_label_checked_at">檢查時間</string>
+    <string name="diag_report_clip_label">GPSer 診斷報告</string>
+    <string name="diag_action_copy_report">複製報告</string>
+    <string name="diag_action_recheck">重新檢查</string>
+    <string name="diag_fixed_readiness_header">固定點穩定度 · %1$d/100</string>
+    <string name="diag_label_state">狀態</string>
+    <string name="diag_action_restabilize">重新穩定這馬的定位</string>
+    <string name="diag_no_readable_location">無會當讀的所在</string>
+    <string name="diag_verdict_ok">正常</string>
+    <string name="diag_verdict_warning">愛確認</string>
+    <string name="diag_verdict_blocked">擋牢矣</string>
+    <string name="diag_fp_idle">猶未啟動</string>
+    <string name="diag_fp_starting">當咧啟動</string>
+    <string name="diag_fp_bursting">緊寫入中</string>
+    <string name="diag_fp_settling">穩定中</string>
+    <string name="diag_fp_ready">穩定矣</string>
+    <string name="diag_fp_degraded">部分會當用</string>
+    <string name="diag_fp_blocked">擋牢矣</string>
+    <string name="diag_fp_stopped">停矣</string>
+    <string name="diag_mode_fixed">固定定位</string>
+    <string name="diag_mode_random_walk">四界踅</string>
+    <string name="diag_mode_point_to_point">兩點導航</string>
+    <string name="diag_mode_custom_route">家己排路線</string>
+    <string name="diag_restore_not_requested">無要求</string>
+    <string name="diag_restore_cleaning">當咧關掉</string>
+    <string name="diag_restore_restored">關好矣</string>
+    <string name="diag_restore_attention">愛確認</string>
+
+    <!-- Toasts, errors & generated place labels -->
+    <string name="toast_grant_location_permission">請先允准定位權限</string>
+    <string name="toast_enable_system_location">請先拍開系統定位</string>
+    <string name="toast_select_mock_app">請先指定模擬位置 App</string>
+    <string name="toast_jumped_to">已經跳去 %1$s</string>
+    <string name="toast_fixed_at">已經固定佇 %1$s</string>
+    <string name="toast_enable_overlay_permission">請先拍開「顯示在其他應用程式上層」權限</string>
+    <string name="toast_imported_location">已經匯入所在：%1$s</string>
+    <string name="toast_nav_started">開始導航振動</string>
+    <string name="toast_custom_route_started">照路線開始行矣</string>
+    <string name="toast_random_walk_started">開始四界踅</string>
+    <string name="toast_stopped_and_fixed">停落來矣，已經固定佇遮</string>
+    <string name="toast_disabling_simulation">當咧共模擬定位關掉</string>
+    <string name="toast_restabilizing">當咧重新穩定定位</string>
+    <string name="toast_invalid_shared_location">無法度解析分享的所在</string>
+    <string name="err_missing_permissions">欠權限，請先完成授權</string>
+    <string name="err_missing_permissions_list">欠權限：%1$s</string>
+    <string name="err_enable_system_location">請先拍開系統定位服務</string>
+    <string name="err_select_mock_app">請佇開發人員選項內底共 GPSer 設做模擬位置 App</string>
+    <string name="err_plan_route_first">請先排好閣確認路線</string>
+    <string name="err_missing_sim_engine">無定位模擬引擎</string>
+    <string name="err_select_destination_first">請先揀目標</string>
+    <string name="err_mark_at_least_one_point">請佇地圖頂懸至少點一个目標</string>
+    <string name="err_search_failed">揣失敗矣</string>
+    <string name="err_no_route_found">揣無會當行的路線</string>
+    <string name="err_route_plan_failed">排路線失敗矣</string>
+    <string name="label_coordinate_location">座標所在</string>
+    <string name="label_searched_place">揣著的所在</string>
+    <string name="label_map_pin">地圖揀的點</string>
+    <string name="label_route_to">去 %1$s</string>
+    <string name="label_navigation_route">導航路線</string>
+    <string name="label_route_start">路線起點</string>
+    <string name="label_custom_route_named">家己排路線-%1$d</string>
+    <string name="label_current_anchor">這馬停留的所在</string>
+    <string name="label_joystick_anchor">搖桿停留的所在</string>
+    <string name="label_joystick_moving">搖桿振動中</string>
+    <string name="label_random_walk_moving">四界踅</string>
+    <string name="label_walk_anchor">行路停留的所在</string>
+    <string name="label_arrived_location">到位的所在</string>
+    <string name="label_route_moving">路線振動中</string>
+</resources>

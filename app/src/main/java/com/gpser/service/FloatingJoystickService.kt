@@ -19,11 +19,13 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import com.gpser.R
 import com.gpser.domain.MockControllerStore
 import com.gpser.model.MockState
 import com.gpser.model.TravelMode
 import com.gpser.ui.haptics.GpserHapticEffect
 import com.gpser.ui.haptics.performGpserHaptic
+import com.gpser.util.AppLocaleManager
 import com.gpser.util.MockEnvironmentChecker
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -39,6 +41,10 @@ class FloatingJoystickService : Service() {
     private var collapsed = false
     private var currentTravelMode = TravelMode.WALK
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -46,6 +52,11 @@ class FloatingJoystickService : Service() {
             ACTION_STOP -> {
                 stopSelf()
                 return START_NOT_STICKY
+            }
+            ACTION_REFRESH_LOCALE -> {
+                if (rootView != null) {
+                    rebuildOverlayView()
+                }
             }
             ACTION_START, null -> {
                 if (!MockEnvironmentChecker.canDrawOverlays(this)) {
@@ -328,12 +339,13 @@ class FloatingJoystickService : Service() {
     }
 
     private fun travelModeShortLabel(mode: TravelMode): String {
+        val ctx = AppLocaleManager.wrapContext(this)
         return when (mode) {
-            TravelMode.WALK -> "步行"
-            TravelMode.BIKE -> "單車"
-            TravelMode.SCOOTER -> "機車"
-            TravelMode.CAR -> "開車"
-            TravelMode.TURBO -> "極速"
+            TravelMode.WALK -> ctx.getString(R.string.mode_walk)
+            TravelMode.BIKE -> ctx.getString(R.string.mode_bike)
+            TravelMode.SCOOTER -> ctx.getString(R.string.mode_scooter)
+            TravelMode.CAR -> ctx.getString(R.string.mode_car)
+            TravelMode.TURBO -> ctx.getString(R.string.mode_turbo)
         }
     }
 
@@ -349,6 +361,7 @@ class FloatingJoystickService : Service() {
         private const val ACTION_PREFIX = "com.gpser.joystick"
         const val ACTION_START = "$ACTION_PREFIX.START"
         const val ACTION_STOP = "$ACTION_PREFIX.STOP"
+        const val ACTION_REFRESH_LOCALE = "$ACTION_PREFIX.REFRESH_LOCALE"
 
         fun startIntent(context: Context): Intent {
             return Intent(context, FloatingJoystickService::class.java).setAction(ACTION_START)
@@ -356,6 +369,10 @@ class FloatingJoystickService : Service() {
 
         fun stopIntent(context: Context): Intent {
             return Intent(context, FloatingJoystickService::class.java).setAction(ACTION_STOP)
+        }
+
+        fun refreshLocaleIntent(context: Context): Intent {
+            return Intent(context, FloatingJoystickService::class.java).setAction(ACTION_REFRESH_LOCALE)
         }
     }
 }

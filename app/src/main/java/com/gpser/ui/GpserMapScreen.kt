@@ -34,12 +34,14 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Gamepad
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.Pause
@@ -92,9 +94,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.gpser.R
 import com.gpser.location.distanceMeters
 import com.gpser.model.FavoriteLocation
 import com.gpser.model.MockState
@@ -110,12 +114,15 @@ import com.gpser.model.TravelMode
 import com.gpser.ui.components.FullScreenOsmMap
 import com.gpser.ui.haptics.rememberGpserHaptics
 import com.gpser.ui.theme.GpserColors
+import com.gpser.util.AppLanguage
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GpserMapScreen(
     uiState: GpserUiState,
+    selectedLanguage: AppLanguage,
+    onSelectLanguage: (AppLanguage) -> Unit,
     onSearchQueryChanged: (String) -> Unit,
     onSearchExpandedChanged: (Boolean) -> Unit,
     onSuggestionSelected: (PlaceSuggestion) -> Unit,
@@ -156,6 +163,7 @@ fun GpserMapScreen(
 ) {
     val haptics = rememberGpserHaptics()
     var showMenuSheet by remember { mutableStateOf(false) }
+    var showLanguageSheet by remember { mutableStateOf(false) }
     var showFavoritesSheet by remember { mutableStateOf(false) }
     var showSavedRoutesSheet by remember { mutableStateOf(false) }
     var favoriteDialogTarget by remember { mutableStateOf<TargetLocation?>(null) }
@@ -270,7 +278,7 @@ fun GpserMapScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Add,
-                            contentDescription = "放大地圖",
+                            contentDescription = stringResource(R.string.cd_zoom_in),
                             tint = GpserColors.InkBlack,
                             modifier = Modifier.size(20.dp),
                         )
@@ -290,7 +298,7 @@ fun GpserMapScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Remove,
-                            contentDescription = "縮小地圖",
+                            contentDescription = stringResource(R.string.cd_zoom_out),
                             tint = GpserColors.InkBlack,
                             modifier = Modifier.size(20.dp),
                         )
@@ -315,7 +323,7 @@ fun GpserMapScreen(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.Gamepad,
-                        contentDescription = "懸浮搖桿",
+                        contentDescription = stringResource(R.string.cd_floating_joystick),
                         tint = if (uiState.joystickEnabled) GpserColors.PureWhite else GpserColors.InkBlack,
                         modifier = Modifier.size(20.dp),
                     )
@@ -339,7 +347,7 @@ fun GpserMapScreen(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.MyLocation,
-                        contentDescription = "回到目前位置",
+                        contentDescription = stringResource(R.string.cd_recenter_map),
                         tint = GpserColors.InkBlack,
                         modifier = Modifier.size(20.dp),
                     )
@@ -437,14 +445,14 @@ fun GpserMapScreen(
             containerColor = GpserColors.PureWhite,
             title = {
                 Text(
-                    text = "確認直接跳躍位置？",
+                    text = stringResource(R.string.dialog_jump_title),
                     style = MaterialTheme.typography.titleLarge,
                 )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "這會立即將模擬定位瞬移到目標地點，不會經過實際移動路徑。",
+                        text = stringResource(R.string.dialog_jump_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = GpserColors.SecondaryGray,
                     )
@@ -459,11 +467,14 @@ fun GpserMapScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(
-                                text = "目標：${jumpTarget.name}",
+                                text = stringResource(R.string.dialog_jump_target, jumpTarget.name),
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Text(
-                                text = "直線距離：${formatReadableDistance(jumpDistanceMeters)}",
+                                text = stringResource(
+                                    R.string.dialog_jump_distance,
+                                    formatReadableDistance(jumpDistanceMeters),
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = GpserColors.SecondaryGray,
                             )
@@ -484,7 +495,7 @@ fun GpserMapScreen(
                     shape = CircleShape,
                     modifier = Modifier.testTag("confirm_jump_button"),
                 ) {
-                    Text("確認跳躍")
+                    Text(stringResource(R.string.action_confirm_jump))
                 }
             },
             dismissButton = {
@@ -494,7 +505,7 @@ fun GpserMapScreen(
                         onDismissDirectJump()
                     },
                 ) {
-                    Text("取消", color = GpserColors.SecondaryGray)
+                    Text(stringResource(R.string.action_cancel), color = GpserColors.SecondaryGray)
                 }
             },
         )
@@ -506,13 +517,13 @@ fun GpserMapScreen(
         AlertDialog(
             onDismissRequest = { favoriteDialogTarget = null },
             containerColor = GpserColors.PureWhite,
-            title = { Text("加入常用地點") },
+            title = { Text(stringResource(R.string.dialog_add_favorite_title)) },
             text = {
                 OutlinedTextField(
                     value = inputName,
                     onValueChange = { inputName = it },
                     singleLine = true,
-                    label = { Text("名稱") },
+                    label = { Text(stringResource(R.string.field_name)) },
                     shape = RoundedCornerShape(14.dp),
                 )
             },
@@ -525,7 +536,7 @@ fun GpserMapScreen(
                     },
                     shape = CircleShape,
                 ) {
-                    Text("儲存")
+                    Text(stringResource(R.string.action_save))
                 }
             },
             dismissButton = {
@@ -535,7 +546,7 @@ fun GpserMapScreen(
                         favoriteDialogTarget = null
                     },
                 ) {
-                    Text("取消", color = GpserColors.SecondaryGray)
+                    Text(stringResource(R.string.action_cancel), color = GpserColors.SecondaryGray)
                 }
             },
         )
@@ -550,6 +561,7 @@ fun GpserMapScreen(
         ) {
             ControlMenuSheetContent(
                 uiState = uiState,
+                selectedLanguage = selectedLanguage,
                 onToggleJoystick = {
                     showMenuSheet = false
                     onToggleJoystick()
@@ -558,6 +570,10 @@ fun GpserMapScreen(
                     showMenuSheet = false
                     onDisableSimulation()
                 },
+                onOpenLanguage = {
+                    showMenuSheet = false
+                    showLanguageSheet = true
+                },
                 onOpenSettings = {
                     showMenuSheet = false
                     onOpenSettings()
@@ -565,6 +581,22 @@ fun GpserMapScreen(
                 onOpenDiagnostics = {
                     showMenuSheet = false
                     onOpenDiagnostics()
+                },
+            )
+        }
+    }
+
+    if (showLanguageSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showLanguageSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = GpserColors.PureWhite,
+        ) {
+            LanguageSelectorSheetContent(
+                selectedLanguage = selectedLanguage,
+                onSelect = { language ->
+                    showLanguageSheet = false
+                    onSelectLanguage(language)
                 },
             )
         }
@@ -671,7 +703,7 @@ private fun FloatingSearchBar(
             ) {
                 if (query.isEmpty()) {
                     Text(
-                        text = "搜尋地點或輸入經緯度",
+                        text = stringResource(R.string.search_placeholder),
                         style = MaterialTheme.typography.bodyLarge,
                         color = GpserColors.TertiaryGray,
                         maxLines = 1,
@@ -709,7 +741,7 @@ private fun FloatingSearchBar(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "清除搜尋",
+                        contentDescription = stringResource(R.string.cd_clear_search),
                         tint = GpserColors.SecondaryGray,
                         modifier = Modifier.size(18.dp),
                     )
@@ -731,7 +763,7 @@ private fun FloatingSearchBar(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Tune,
-                    contentDescription = "選單與設定",
+                    contentDescription = stringResource(R.string.cd_menu_settings),
                     tint = GpserColors.InkBlack,
                     modifier = Modifier.size(19.dp),
                 )
@@ -772,7 +804,7 @@ private fun SearchHistorySurface(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "最近搜尋",
+                    text = stringResource(R.string.search_recent_title),
                     style = MaterialTheme.typography.labelMedium,
                     color = GpserColors.SecondaryGray,
                 )
@@ -784,7 +816,7 @@ private fun SearchHistorySurface(
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                 ) {
                     Text(
-                        text = "清除",
+                        text = stringResource(R.string.action_clear),
                         style = MaterialTheme.typography.labelMedium,
                         color = GpserColors.SecondaryGray,
                     )
@@ -835,7 +867,7 @@ private fun SearchHistorySurface(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
-                                contentDescription = "刪除搜尋紀錄",
+                                contentDescription = stringResource(R.string.cd_delete_search_history),
                                 tint = GpserColors.TertiaryGray,
                                 modifier = Modifier.size(16.dp),
                             )
@@ -877,7 +909,11 @@ private fun SearchResultsSurface(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     LoadingIndicator(modifier = Modifier.size(24.dp), color = GpserColors.InkBlack)
-                    Text("搜尋中...", style = MaterialTheme.typography.bodyMedium, color = GpserColors.SecondaryGray)
+                    Text(
+                        stringResource(R.string.search_loading),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = GpserColors.SecondaryGray,
+                    )
                 }
             }
             if (error != null) {
@@ -949,7 +985,7 @@ private fun QuickModeChipRow(
     ) {
         item {
             FloatingPillChip(
-                label = "常用地點",
+                label = stringResource(R.string.chip_favorites),
                 icon = Icons.Rounded.StarOutline,
                 selected = false,
                 onClick = {
@@ -960,7 +996,7 @@ private fun QuickModeChipRow(
         }
         item {
             FloatingPillChip(
-                label = "自訂路線",
+                label = stringResource(R.string.chip_custom_route),
                 icon = Icons.Rounded.Route,
                 selected = activeTool == MapToolMode.CUSTOM_ROUTE,
                 onClick = {
@@ -978,7 +1014,7 @@ private fun QuickModeChipRow(
         }
         item {
             FloatingPillChip(
-                label = "隨機步行",
+                label = stringResource(R.string.chip_random_walk),
                 icon = Icons.Rounded.Explore,
                 selected = activeTool == MapToolMode.RANDOM_WALK,
                 onClick = {
@@ -1078,7 +1114,7 @@ private fun AnchorStatusPanel(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.StarOutline,
-                    contentDescription = "收藏此地點",
+                    contentDescription = stringResource(R.string.cd_bookmark_current),
                     tint = GpserColors.SecondaryGray,
                     modifier = Modifier.size(20.dp),
                 )
@@ -1091,11 +1127,13 @@ private fun AnchorStatusPanel(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = if (uiState.isSimulationActive) {
-                    "點擊地圖或搜尋選擇下一個目的地"
-                } else {
-                    "點擊地圖選起點，或直接固定於此"
-                },
+                text = stringResource(
+                    if (uiState.isSimulationActive) {
+                        R.string.hint_select_next_destination
+                    } else {
+                        R.string.hint_select_start_or_fix
+                    },
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = GpserColors.SecondaryGray,
                 modifier = Modifier.weight(1f),
@@ -1118,7 +1156,7 @@ private fun AnchorStatusPanel(
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("關閉模擬")
+                    Text(stringResource(R.string.action_disable_simulation))
                 }
             } else {
                 Button(
@@ -1130,7 +1168,7 @@ private fun AnchorStatusPanel(
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
                     modifier = Modifier.testTag("map_start"),
                 ) {
-                    Text("固定於此")
+                    Text(stringResource(R.string.action_fix_here))
                 }
             }
         }
@@ -1178,12 +1216,21 @@ private fun DestinationPreviewPanel(
                     is PlannedRouteState.Ready -> {
                         val etaSeconds = routeState.route.distanceMeters /
                             SpeedProfile.from(routeState.route.mode).avgSpeedMps.coerceAtLeast(0.5)
-                        "${formatReadableDistance(routeState.route.distanceMeters)} · 約 ${formatReadableMinutes(etaSeconds)}"
+                        stringResource(
+                            R.string.route_distance_eta,
+                            formatReadableDistance(routeState.route.distanceMeters),
+                            formatReadableMinutes(etaSeconds),
+                        )
                     }
-                    PlannedRouteState.Loading -> "規劃路線中..."
+                    PlannedRouteState.Loading -> stringResource(R.string.route_planning)
                     is PlannedRouteState.Error -> routeState.message
                     PlannedRouteState.Idle -> {
-                        "${formatCoord(destination.latitude)}, ${formatCoord(destination.longitude)} · 直線 ${formatReadableDistance(straightDistance)}"
+                        stringResource(
+                            R.string.route_straight_distance,
+                            formatCoord(destination.latitude),
+                            formatCoord(destination.longitude),
+                            formatReadableDistance(straightDistance),
+                        )
                     }
                 }
                 Text(
@@ -1205,7 +1252,7 @@ private fun DestinationPreviewPanel(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.StarOutline,
-                    contentDescription = "收藏目標",
+                    contentDescription = stringResource(R.string.cd_bookmark_target),
                     tint = GpserColors.SecondaryGray,
                     modifier = Modifier.size(20.dp),
                 )
@@ -1219,7 +1266,7 @@ private fun DestinationPreviewPanel(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
-                    contentDescription = "取消選點",
+                    contentDescription = stringResource(R.string.cd_clear_destination),
                     tint = GpserColors.SecondaryGray,
                     modifier = Modifier.size(20.dp),
                 )
@@ -1257,7 +1304,7 @@ private fun DestinationPreviewPanel(
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("開始導航")
+                        Text(stringResource(R.string.action_start_navigation))
                     }
                 }
                 OutlinedButton(
@@ -1272,7 +1319,7 @@ private fun DestinationPreviewPanel(
                         .height(46.dp)
                         .testTag("direct_jump_button"),
                 ) {
-                    Text("直接跳躍")
+                    Text(stringResource(R.string.action_direct_jump))
                 }
             }
         } else {
@@ -1292,7 +1339,7 @@ private fun DestinationPreviewPanel(
                         .height(46.dp)
                         .testTag("set_initial_point"),
                 ) {
-                    Text("設為起點並固定")
+                    Text(stringResource(R.string.action_set_initial_point))
                 }
                 FilledTonalButton(
                     onClick = {
@@ -1304,7 +1351,7 @@ private fun DestinationPreviewPanel(
                         .weight(1f)
                         .height(46.dp),
                 ) {
-                    Text("規劃路線")
+                    Text(stringResource(R.string.action_plan_route))
                 }
             }
         }
@@ -1321,12 +1368,14 @@ private fun ActiveMovementPanel(
 ) {
     val haptics = rememberGpserHaptics()
     val isPaused = uiState.appState == MockState.Paused || uiState.movementState == MovementState.Paused
-    val modeTitle = when (uiState.movementMode) {
-        MovementMode.POINT_TO_POINT_NAV -> "導航移動中"
-        MovementMode.CUSTOM_ROUTE -> "自訂路線移動中"
-        MovementMode.RANDOM_WALK -> "隨機步行中"
-        MovementMode.FIXED -> "固定定位中"
-    }
+    val modeTitle = stringResource(
+        when (uiState.movementMode) {
+            MovementMode.POINT_TO_POINT_NAV -> R.string.movement_navigating
+            MovementMode.CUSTOM_ROUTE -> R.string.movement_custom_route
+            MovementMode.RANDOM_WALK -> R.string.movement_random_walk
+            MovementMode.FIXED -> R.string.movement_fixed
+        },
+    )
 
     Column(
         modifier = Modifier
@@ -1341,12 +1390,19 @@ private fun ActiveMovementPanel(
         ) {
             Column {
                 Text(
-                    text = if (isPaused) "已暫停移動" else modeTitle,
+                    text = if (isPaused) stringResource(R.string.movement_paused) else modeTitle,
                     style = MaterialTheme.typography.titleMedium,
                 )
                 val detail = uiState.routeProgress?.let { p ->
-                    "剩餘 ${formatReadableDistance(p.remainingMeters)} · 約 ${formatReadableMinutes(p.remainingSeconds)}"
-                } ?: "距中心 ${formatReadableDistance(uiState.distanceFromCenterMeters)}"
+                    stringResource(
+                        R.string.movement_remaining,
+                        formatReadableDistance(p.remainingMeters),
+                        formatReadableMinutes(p.remainingSeconds),
+                    )
+                } ?: stringResource(
+                    R.string.movement_distance_from_center,
+                    formatReadableDistance(uiState.distanceFromCenterMeters),
+                )
                 Text(
                     text = detail,
                     style = MaterialTheme.typography.bodySmall,
@@ -1395,7 +1451,7 @@ private fun ActiveMovementPanel(
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(if (isPaused) "繼續" else "暫停")
+                Text(stringResource(if (isPaused) R.string.action_resume else R.string.action_pause))
             }
             Button(
                 onClick = {
@@ -1414,7 +1470,7 @@ private fun ActiveMovementPanel(
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("停在此處")
+                Text(stringResource(R.string.action_stop_and_fix))
             }
         }
     }
@@ -1446,9 +1502,9 @@ private fun CustomRouteBuilderPanel(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column {
-                Text("自訂路線", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.custom_route_title), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = "點擊地圖依序加入途經點（含起點共 $pointCount 點）",
+                    text = stringResource(R.string.custom_route_hint, pointCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = GpserColors.SecondaryGray,
                 )
@@ -1460,7 +1516,11 @@ private fun CustomRouteBuilderPanel(
                 },
                 modifier = Modifier.size(34.dp),
             ) {
-                Icon(Icons.Rounded.Close, contentDescription = "結束自訂路線", tint = GpserColors.SecondaryGray)
+                Icon(
+                    Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.cd_close_custom_route),
+                    tint = GpserColors.SecondaryGray,
+                )
             }
         }
 
@@ -1475,7 +1535,7 @@ private fun CustomRouteBuilderPanel(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("貼齊道路", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.custom_route_snap_to_road), style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.width(8.dp))
                 Switch(
                     checked = uiState.customRouteDraft.snapToRoad,
@@ -1493,7 +1553,7 @@ private fun CustomRouteBuilderPanel(
                             onOpenSavedRoutes()
                         },
                     ) {
-                        Text("已存路線")
+                        Text(stringResource(R.string.action_saved_routes))
                     }
                 }
                 FilledTonalIconButton(
@@ -1506,7 +1566,11 @@ private fun CustomRouteBuilderPanel(
                         containerColor = GpserColors.SoftSurface,
                     ),
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = "復原一點", modifier = Modifier.size(18.dp))
+                    Icon(
+                        Icons.AutoMirrored.Rounded.Undo,
+                        contentDescription = stringResource(R.string.cd_undo_point),
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
                 FilledTonalIconButton(
                     onClick = {
@@ -1518,7 +1582,11 @@ private fun CustomRouteBuilderPanel(
                         containerColor = GpserColors.SoftSurface,
                     ),
                 ) {
-                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "清除路線", modifier = Modifier.size(18.dp))
+                    Icon(
+                        Icons.Rounded.DeleteOutline,
+                        contentDescription = stringResource(R.string.cd_clear_route),
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
             }
         }
@@ -1537,7 +1605,7 @@ private fun CustomRouteBuilderPanel(
             if (uiState.customRouteState is PlannedRouteState.Loading) {
                 LoadingIndicator(modifier = Modifier.size(20.dp), color = GpserColors.PureWhite)
             } else {
-                Text("開始沿線移動")
+                Text(stringResource(R.string.action_start_route))
             }
         }
     }
@@ -1567,9 +1635,12 @@ private fun RandomWalkPanel(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column {
-                Text("隨機步行", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.random_walk_title), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = "以目前位置為中心，半徑 ${uiState.randomWalkConfig.radiusMeters.toInt()} 公尺",
+                    text = stringResource(
+                        R.string.random_walk_radius_hint,
+                        uiState.randomWalkConfig.radiusMeters.toInt(),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = GpserColors.SecondaryGray,
                 )
@@ -1581,7 +1652,11 @@ private fun RandomWalkPanel(
                 },
                 modifier = Modifier.size(34.dp),
             ) {
-                Icon(Icons.Rounded.Close, contentDescription = "關閉", tint = GpserColors.SecondaryGray)
+                Icon(
+                    Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.cd_close),
+                    tint = GpserColors.SecondaryGray,
+                )
             }
         }
 
@@ -1616,7 +1691,7 @@ private fun RandomWalkPanel(
                 .fillMaxWidth()
                 .height(46.dp),
         ) {
-            Text("開始隨機步行")
+            Text(stringResource(R.string.action_start_random_walk))
         }
     }
 }
@@ -1637,13 +1712,15 @@ private fun TravelModeSpeedSlider(
         )
     }
     val selectedIndex = modes.indexOf(selected).coerceAtLeast(0)
-    val (modeLabel, modeSpeedText, modeIcon) = when (selected) {
-        TravelMode.WALK -> Triple("步行", "約 6 km/h", Icons.AutoMirrored.Rounded.DirectionsWalk)
-        TravelMode.BIKE -> Triple("單車", "約 20 km/h", Icons.AutoMirrored.Rounded.DirectionsBike)
-        TravelMode.SCOOTER -> Triple("機車", "約 50 km/h", Icons.Rounded.TwoWheeler)
-        TravelMode.CAR -> Triple("開車", "約 80 km/h", Icons.Rounded.DirectionsCar)
-        TravelMode.TURBO -> Triple("極速", "約 150 km/h", Icons.Rounded.Bolt)
+    val (modeLabelRes, speedKmh, modeIcon) = when (selected) {
+        TravelMode.WALK -> Triple(R.string.mode_walk, 6, Icons.AutoMirrored.Rounded.DirectionsWalk)
+        TravelMode.BIKE -> Triple(R.string.mode_bike, 20, Icons.AutoMirrored.Rounded.DirectionsBike)
+        TravelMode.SCOOTER -> Triple(R.string.mode_scooter, 50, Icons.Rounded.TwoWheeler)
+        TravelMode.CAR -> Triple(R.string.mode_car, 80, Icons.Rounded.DirectionsCar)
+        TravelMode.TURBO -> Triple(R.string.mode_turbo, 150, Icons.Rounded.Bolt)
     }
+    val modeLabel = stringResource(modeLabelRes)
+    val modeSpeedText = stringResource(R.string.speed_approx_kmh, speedKmh)
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1712,14 +1789,22 @@ private fun TravelModeSpeedSlider(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            val labels = listOf("步行", "單車", "機車", "開車", "極速")
-            labels.forEachIndexed { idx, label ->
+            val labelResIds = listOf(
+                R.string.mode_walk,
+                R.string.mode_bike,
+                R.string.mode_scooter,
+                R.string.mode_car,
+                R.string.mode_turbo,
+            )
+            labelResIds.forEachIndexed { idx, labelRes ->
                 val isSelected = idx == selectedIndex
                 Text(
-                    text = label,
+                    text = stringResource(labelRes),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (isSelected) GpserColors.InkBlack else GpserColors.TertiaryGray,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .clickable {
@@ -1740,12 +1825,21 @@ private fun TravelModeSpeedSlider(
 @Composable
 private fun ControlMenuSheetContent(
     uiState: GpserUiState,
+    selectedLanguage: AppLanguage,
     onToggleJoystick: () -> Unit,
     onDisableSimulation: () -> Unit,
+    onOpenLanguage: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDiagnostics: () -> Unit,
 ) {
     val haptics = rememberGpserHaptics()
+    val currentLanguageLabel = if (selectedLanguage == AppLanguage.SYSTEM) {
+        stringResource(R.string.lang_follow_system)
+    } else {
+        selectedLanguage.nativeLabel
+    }
+    val localizedStatusText = localizedStatusSummary(uiState)
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1753,9 +1847,9 @@ private fun ControlMenuSheetContent(
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("GPSer", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
         Text(
-            text = uiState.statusText,
+            text = localizedStatusText,
             style = MaterialTheme.typography.bodySmall,
             color = GpserColors.SecondaryGray,
         )
@@ -1763,8 +1857,10 @@ private fun ControlMenuSheetContent(
 
         MenuRowItem(
             icon = Icons.Rounded.Gamepad,
-            title = if (uiState.joystickEnabled) "關閉懸浮搖桿" else "開啟懸浮搖桿",
-            subtitle = "在其他 App 上方即時操控移動方向",
+            title = stringResource(
+                if (uiState.joystickEnabled) R.string.menu_joystick_disable else R.string.menu_joystick_enable,
+            ),
+            subtitle = stringResource(R.string.menu_joystick_subtitle),
             onClick = {
                 haptics.toggle(!uiState.joystickEnabled)
                 onToggleJoystick()
@@ -1774,8 +1870,8 @@ private fun ControlMenuSheetContent(
         if (uiState.isSimulationActive) {
             MenuRowItem(
                 icon = Icons.Rounded.PowerSettingsNew,
-                title = "關閉模擬定位",
-                subtitle = "清除模擬通道並恢復系統真實 GPS",
+                title = stringResource(R.string.menu_disable_sim_title),
+                subtitle = stringResource(R.string.menu_disable_sim_subtitle),
                 tint = GpserColors.StatusError,
                 onClick = {
                     haptics.primaryConfirm()
@@ -1787,9 +1883,20 @@ private fun ControlMenuSheetContent(
         HorizontalDivider(color = GpserColors.DividerGray)
 
         MenuRowItem(
+            icon = Icons.Rounded.Language,
+            title = stringResource(R.string.menu_language_title),
+            subtitle = stringResource(R.string.menu_language_subtitle, currentLanguageLabel),
+            onClick = {
+                haptics.buttonTap()
+                onOpenLanguage()
+            },
+            testTag = "nav_language",
+        )
+
+        MenuRowItem(
             icon = Icons.Rounded.Settings,
-            title = "權限與系統設定",
-            subtitle = "模擬位置 App、定位權限、懸浮窗與省電設定",
+            title = stringResource(R.string.menu_settings_title),
+            subtitle = stringResource(R.string.menu_settings_subtitle),
             onClick = {
                 haptics.buttonTap()
                 onOpenSettings()
@@ -1799,8 +1906,8 @@ private fun ControlMenuSheetContent(
 
         MenuRowItem(
             icon = Icons.Rounded.Tune,
-            title = "定位診斷",
-            subtitle = "檢視 GPS / Network / Fused 通道狀態與報告",
+            title = stringResource(R.string.menu_diagnostics_title),
+            subtitle = stringResource(R.string.menu_diagnostics_subtitle),
             onClick = {
                 haptics.buttonTap()
                 onOpenDiagnostics()
@@ -1809,6 +1916,86 @@ private fun ControlMenuSheetContent(
         )
 
         Spacer(modifier = Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun LanguageSelectorSheetContent(
+    selectedLanguage: AppLanguage,
+    onSelect: (AppLanguage) -> Unit,
+) {
+    val haptics = rememberGpserHaptics()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.sheet_language_title),
+            style = MaterialTheme.typography.titleLarge,
+        )
+        LazyColumn(
+            modifier = Modifier.heightIn(max = 420.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            items(AppLanguage.entries, key = { it.name }) { language ->
+                val isSelected = language == selectedLanguage
+                val label = if (language == AppLanguage.SYSTEM) {
+                    stringResource(R.string.lang_follow_system)
+                } else {
+                    language.nativeLabel
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (isSelected) GpserColors.InkBlack else GpserColors.SoftSurface)
+                        .clickable {
+                            if (language != selectedLanguage) {
+                                haptics.primaryConfirm()
+                                onSelect(language)
+                            } else {
+                                haptics.buttonTap()
+                            }
+                        }
+                        .padding(horizontal = 16.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (isSelected) GpserColors.PureWhite else GpserColors.InkBlack,
+                    )
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = GpserColors.PureWhite,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+    }
+}
+
+@Composable
+private fun localizedStatusSummary(uiState: GpserUiState): String {
+    return when (uiState.appState) {
+        MockState.Idle -> stringResource(R.string.status_idle)
+        MockState.Paused -> stringResource(R.string.status_paused)
+        is MockState.Error -> stringResource(R.string.status_error)
+        MockState.Running -> when (uiState.movementMode) {
+            MovementMode.FIXED -> stringResource(R.string.status_simulating_at, uiState.currentPosition.name)
+            MovementMode.RANDOM_WALK -> stringResource(R.string.status_random_walk)
+            MovementMode.POINT_TO_POINT_NAV,
+            MovementMode.CUSTOM_ROUTE -> stringResource(R.string.status_route_moving)
+        }
     }
 }
 
@@ -1867,7 +2054,7 @@ private fun FavoritesSheetContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("常用地點", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.sheet_favorites_title), style = MaterialTheme.typography.titleLarge)
             FilledTonalButton(
                 onClick = {
                     haptics.buttonTap()
@@ -1875,12 +2062,12 @@ private fun FavoritesSheetContent(
                 },
                 shape = CircleShape,
             ) {
-                Text("收藏目前位置")
+                Text(stringResource(R.string.action_save_current_location))
             }
         }
         if (favorites.isEmpty()) {
             Text(
-                text = "尚無收藏地點。在地圖上點選任一地點即可收藏。",
+                text = stringResource(R.string.favorites_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = GpserColors.SecondaryGray,
                 modifier = Modifier.padding(vertical = 20.dp),
@@ -1926,7 +2113,7 @@ private fun FavoritesSheetContent(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = "刪除收藏",
+                                contentDescription = stringResource(R.string.cd_delete_favorite),
                                 tint = GpserColors.SecondaryGray,
                                 modifier = Modifier.size(18.dp),
                             )
@@ -1953,7 +2140,7 @@ private fun SavedRoutesSheetContent(
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("已儲存路線", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.sheet_saved_routes_title), style = MaterialTheme.typography.titleLarge)
         LazyColumn(
             modifier = Modifier.heightIn(max = 340.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1974,7 +2161,11 @@ private fun SavedRoutesSheetContent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(route.name, style = MaterialTheme.typography.titleSmall)
                         Text(
-                            text = "${formatReadableDistance(route.distanceMeters)} · 約 ${formatReadableMinutes(route.durationSeconds)}",
+                            text = stringResource(
+                                R.string.route_distance_eta,
+                                formatReadableDistance(route.distanceMeters),
+                                formatReadableMinutes(route.durationSeconds),
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = GpserColors.SecondaryGray,
                         )
@@ -1987,7 +2178,7 @@ private fun SavedRoutesSheetContent(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = "刪除路線",
+                            contentDescription = stringResource(R.string.cd_delete_route),
                             tint = GpserColors.SecondaryGray,
                             modifier = Modifier.size(18.dp),
                         )
@@ -2010,24 +2201,26 @@ private fun statusDotColor(state: MockState): Color {
 
 private fun formatCoord(value: Double): String = "%.5f".format(value)
 
+@Composable
 private fun formatReadableDistance(meters: Double): String {
     return if (meters >= 1_000.0) {
-        "%.1f 公里".format(meters / 1_000.0)
+        stringResource(R.string.distance_km, meters / 1_000.0)
     } else {
-        "${meters.toInt()} 公尺"
+        stringResource(R.string.distance_m, meters.toInt())
     }
 }
 
+@Composable
 private fun formatReadableMinutes(seconds: Double): String {
     if (seconds < 60.0) {
-        return "${seconds.toInt().coerceAtLeast(1)} 秒"
+        return stringResource(R.string.duration_sec, seconds.toInt().coerceAtLeast(1))
     }
     val mins = (seconds / 60.0).coerceAtLeast(1.0)
     return if (mins >= 60.0) {
         val h = (mins / 60.0).toInt()
         val m = (mins % 60.0).toInt()
-        "${h} 小時 ${m} 分"
+        stringResource(R.string.duration_hour_min, h, m)
     } else {
-        "${mins.toInt()} 分鐘"
+        stringResource(R.string.duration_min, mins.toInt())
     }
 }

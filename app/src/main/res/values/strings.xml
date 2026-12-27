@@ -1,9 +1,257 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">GPSer</string>
-    <string name="notification_channel_name">定位模擬服務</string>
-    <string name="notification_channel_desc">持續向系統注入模擬定位</string>
-    <string name="notification_title">GPSer 定位模擬執行中</string>
-    <string name="notification_content_running">正在模擬：%1$s / %2$s</string>
-    <string name="notification_content_paused">定位模擬已暫停</string>
-    <string name="notification_content_error">定位模擬發生異常</string>
+    <string name="app_name" translatable="false">GPSer</string>
+
+    <!-- Foreground notification -->
+    <string name="notification_channel_name">Location Simulation Service</string>
+    <string name="notification_channel_desc">Continuously injects simulated locations into the system</string>
+    <string name="notification_title">GPSer Location Simulation Active</string>
+    <string name="notification_content_running">Simulating: %1$s / %2$s</string>
+    <string name="notification_content_paused">Location simulation paused</string>
+    <string name="notification_content_error">Location simulation error</string>
+    <string name="notification_joystick_moving">Moving with joystick</string>
+    <string name="notification_reached_boundary">%1$s / Boundary reached</string>
+    <string name="notification_reached_destination">Arrived at destination, fixed here</string>
+    <string name="notification_service_idle">Service inactive</string>
+    <string name="notification_paused_holding">Movement paused, holding current location</string>
+
+    <!-- Travel modes -->
+    <string name="mode_walk">Walk</string>
+    <string name="mode_bike">Bike</string>
+    <string name="mode_scooter">Scooter</string>
+    <string name="mode_car">Car</string>
+    <string name="mode_turbo">Turbo</string>
+    <string name="speed_approx_kmh">~%1$d km/h</string>
+
+    <!-- Map controls & search -->
+    <string name="search_placeholder">Search places or coordinates</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_menu_settings">Menu and settings</string>
+    <string name="cd_zoom_in">Zoom in</string>
+    <string name="cd_zoom_out">Zoom out</string>
+    <string name="cd_floating_joystick">Floating joystick</string>
+    <string name="cd_recenter_map">Center on current location</string>
+    <string name="search_recent_title">Recent searches</string>
+    <string name="action_clear">Clear</string>
+    <string name="cd_delete_search_history">Delete search history</string>
+    <string name="search_loading">Searching…</string>
+    <string name="chip_favorites">Favorites</string>
+    <string name="chip_custom_route">Custom Route</string>
+    <string name="chip_random_walk">Random Walk</string>
+
+    <!-- Anchor & destination panels -->
+    <string name="cd_bookmark_current">Save this location</string>
+    <string name="cd_bookmark_target">Save destination</string>
+    <string name="cd_clear_destination">Clear selection</string>
+    <string name="hint_select_next_destination">Tap the map or search to pick the next destination</string>
+    <string name="hint_select_start_or_fix">Tap the map to pick a start point, or fix here</string>
+    <string name="action_disable_simulation">Stop Simulation</string>
+    <string name="action_fix_here">Fix Here</string>
+    <string name="route_planning">Planning route…</string>
+    <string name="route_distance_eta">%1$s · ~%2$s</string>
+    <string name="route_straight_distance">%1$s, %2$s · Straight %3$s</string>
+    <string name="action_start_navigation">Start Navigation</string>
+    <string name="action_direct_jump">Jump</string>
+    <string name="action_set_initial_point">Set Start &amp; Fix</string>
+    <string name="action_plan_route">Plan Route</string>
+
+    <!-- Active movement panel -->
+    <string name="movement_navigating">Navigating</string>
+    <string name="movement_custom_route">Following custom route</string>
+    <string name="movement_random_walk">Random walking</string>
+    <string name="movement_fixed">Fixed location active</string>
+    <string name="movement_paused">Movement paused</string>
+    <string name="movement_remaining">%1$s left · ~%2$s</string>
+    <string name="movement_distance_from_center">%1$s from center</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_stop_and_fix">Stop Here</string>
+
+    <!-- Custom route & random walk panels -->
+    <string name="custom_route_title">Custom Route</string>
+    <string name="custom_route_hint">Tap the map to add waypoints (%1$d pts incl. start)</string>
+    <string name="cd_close_custom_route">Exit custom route</string>
+    <string name="custom_route_snap_to_road">Snap to roads</string>
+    <string name="action_saved_routes">Saved</string>
+    <string name="cd_undo_point">Undo point</string>
+    <string name="cd_clear_route">Clear route</string>
+    <string name="action_start_route">Start Route</string>
+    <string name="random_walk_title">Random Walk</string>
+    <string name="random_walk_radius_hint">Centered here, radius %1$d m</string>
+    <string name="cd_close">Close</string>
+    <string name="action_start_random_walk">Start Random Walk</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_jump_title">Jump directly to this location?</string>
+    <string name="dialog_jump_body">This will immediately teleport your simulated location without walking along a route.</string>
+    <string name="dialog_jump_target">Target: %1$s</string>
+    <string name="dialog_jump_distance">Straight distance: %1$s</string>
+    <string name="action_confirm_jump">Confirm Jump</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="dialog_add_favorite_title">Add to Favorites</string>
+    <string name="field_name">Name</string>
+    <string name="action_save">Save</string>
+
+    <!-- Sheets & menu -->
+    <string name="menu_joystick_disable">Turn Off Floating Joystick</string>
+    <string name="menu_joystick_enable">Turn On Floating Joystick</string>
+    <string name="menu_joystick_subtitle">Control movement directly over other apps</string>
+    <string name="menu_disable_sim_title">Stop Location Simulation</string>
+    <string name="menu_disable_sim_subtitle">Clear mock providers and restore real GPS</string>
+    <string name="menu_language_title">Language</string>
+    <string name="menu_language_subtitle">Current: %1$s</string>
+    <string name="menu_settings_title">Permissions &amp; System Setup</string>
+    <string name="menu_settings_subtitle">Mock location app, permissions, overlay, and battery</string>
+    <string name="menu_diagnostics_title">Location Diagnostics</string>
+    <string name="menu_diagnostics_subtitle">Inspect GPS / Network / Fused status and report</string>
+    <string name="sheet_language_title">Language</string>
+    <string name="lang_follow_system">Follow System</string>
+    <string name="sheet_favorites_title">Favorites</string>
+    <string name="action_save_current_location">Save Current</string>
+    <string name="favorites_empty">No saved places yet. Tap any spot on the map to bookmark it.</string>
+    <string name="cd_delete_favorite">Delete favorite</string>
+    <string name="sheet_saved_routes_title">Saved Routes</string>
+    <string name="cd_delete_route">Delete route</string>
+
+    <!-- Status summary -->
+    <string name="status_idle">Not started</string>
+    <string name="status_simulating_at">Simulating: %1$s</string>
+    <string name="status_paused">Movement paused, holding current location</string>
+    <string name="status_error">Simulation error</string>
+    <string name="status_random_walk">Random walking</string>
+    <string name="status_route_moving">Simulating route</string>
+
+    <!-- Distance & duration units -->
+    <string name="distance_km">%1$.1f km</string>
+    <string name="distance_m">%1$d m</string>
+    <string name="duration_sec">%1$d s</string>
+    <string name="duration_min">%1$d min</string>
+    <string name="duration_hour_min">%1$d hr %2$d min</string>
+
+    <!-- Onboarding screen -->
+    <string name="onboarding_title">System Setup</string>
+    <string name="onboarding_subtitle">Complete required permissions to start using GPSer</string>
+    <string name="cd_recheck">Recheck</string>
+    <string name="onboarding_section_required">Required</string>
+    <string name="onboarding_mock_app_title">Select Mock Location App</string>
+    <string name="onboarding_mock_app_ready">GPSer is selected</string>
+    <string name="onboarding_mock_app_pending">In Developer Options, set “Select mock location app” to GPSer</string>
+    <string name="onboarding_mock_app_action">Developer Options</string>
+    <string name="onboarding_location_title">Enable System Location</string>
+    <string name="onboarding_location_ready">System location service is on</string>
+    <string name="onboarding_location_pending">Turn on system location so target apps can read mock coordinates</string>
+    <string name="onboarding_location_action">Location Settings</string>
+    <string name="onboarding_permission_title">Grant Precise Location</string>
+    <string name="onboarding_permission_ready">Precise location permission granted</string>
+    <string name="onboarding_permission_pending">Allow location access and enable “Use precise location”</string>
+    <string name="onboarding_permission_action">App Permissions</string>
+    <string name="onboarding_section_optional">Optional &amp; Battery</string>
+    <string name="onboarding_overlay_title">Floating Joystick Overlay</string>
+    <string name="onboarding_overlay_ready">Display over other apps is allowed</string>
+    <string name="onboarding_overlay_pending">Enable to move with the floating joystick over other apps</string>
+    <string name="onboarding_overlay_action">Overlay Permission</string>
+    <string name="onboarding_notification_title">Running Notification</string>
+    <string name="onboarding_notification_ready">Foreground notifications enabled</string>
+    <string name="onboarding_notification_pending">Shows simulation status; optional for core functionality</string>
+    <string name="onboarding_notification_action">Notifications</string>
+    <string name="onboarding_battery_title">Battery Optimization</string>
+    <string name="onboarding_battery_ready">Set to unrestricted</string>
+    <string name="onboarding_battery_pending">Set unrestricted if long background routes get stopped by the system</string>
+    <string name="onboarding_battery_action">Battery Settings</string>
+    <string name="onboarding_cta_start">Start Using GPSer</string>
+    <string name="onboarding_cta_grant_location">Grant Precise Location</string>
+    <string name="cd_completed">Completed</string>
+
+    <!-- Diagnostic screen -->
+    <string name="cd_back">Back</string>
+    <string name="diag_title">Location Diagnostics</string>
+    <string name="cd_refresh">Refresh</string>
+    <string name="diag_verdict_header">Verdict · %1$s</string>
+    <string name="diag_section_channels">Location Channels</string>
+    <string name="diag_label_overall">Overall</string>
+    <string name="diag_label_mode">Mode</string>
+    <string name="diag_label_restoration">Restoration</string>
+    <string name="diag_label_fused_available">Fused Available</string>
+    <string name="diag_label_fused_mock">Fused Mock</string>
+    <string name="diag_label_fused_error">Fused Error</string>
+    <string name="diag_yes">Yes</string>
+    <string name="diag_no">No</string>
+    <string name="diag_enabled">Enabled</string>
+    <string name="diag_disabled">Off</string>
+    <string name="diag_section_cache">System Last Known Cache</string>
+    <string name="diag_section_device">Device &amp; Environment</string>
+    <string name="diag_label_device">Device</string>
+    <string name="diag_label_mock_app">Mock Location App</string>
+    <string name="diag_configured">Configured</string>
+    <string name="diag_not_configured">Not Set</string>
+    <string name="diag_label_permissions">Permissions</string>
+    <string name="diag_permissions_complete">Complete</string>
+    <string name="diag_label_checked_at">Checked At</string>
+    <string name="diag_report_clip_label">GPSer Diagnostic Report</string>
+    <string name="diag_action_copy_report">Copy Report</string>
+    <string name="diag_action_recheck">Recheck</string>
+    <string name="diag_fixed_readiness_header">Fixed-Point Stability · %1$d/100</string>
+    <string name="diag_label_state">State</string>
+    <string name="diag_action_restabilize">Restabilize Current Location</string>
+    <string name="diag_no_readable_location">No readable location</string>
+    <string name="diag_verdict_ok">Healthy</string>
+    <string name="diag_verdict_warning">Check Needed</string>
+    <string name="diag_verdict_blocked">Blocked</string>
+    <string name="diag_fp_idle">Idle</string>
+    <string name="diag_fp_starting">Starting</string>
+    <string name="diag_fp_bursting">Bursting</string>
+    <string name="diag_fp_settling">Settling</string>
+    <string name="diag_fp_ready">Ready</string>
+    <string name="diag_fp_degraded">Degraded</string>
+    <string name="diag_fp_blocked">Blocked</string>
+    <string name="diag_fp_stopped">Stopped</string>
+    <string name="diag_mode_fixed">Fixed Location</string>
+    <string name="diag_mode_random_walk">Random Walk</string>
+    <string name="diag_mode_point_to_point">Point-to-Point</string>
+    <string name="diag_mode_custom_route">Custom Route</string>
+    <string name="diag_restore_not_requested">Not Requested</string>
+    <string name="diag_restore_cleaning">Stopping</string>
+    <string name="diag_restore_restored">Stopped</string>
+    <string name="diag_restore_attention">Needs Check</string>
+
+    <!-- Toasts, errors & generated place labels -->
+    <string name="toast_grant_location_permission">Please grant location permission first</string>
+    <string name="toast_enable_system_location">Please enable system location first</string>
+    <string name="toast_select_mock_app">Please select GPSer as the mock location app</string>
+    <string name="toast_jumped_to">Jumped to %1$s</string>
+    <string name="toast_fixed_at">Fixed at %1$s</string>
+    <string name="toast_enable_overlay_permission">Please enable “Display over other apps” first</string>
+    <string name="toast_imported_location">Imported location: %1$s</string>
+    <string name="toast_nav_started">Navigation started</string>
+    <string name="toast_custom_route_started">Custom route started</string>
+    <string name="toast_random_walk_started">Random walk started</string>
+    <string name="toast_stopped_and_fixed">Stopped and fixed at current spot</string>
+    <string name="toast_disabling_simulation">Stopping location simulation</string>
+    <string name="toast_restabilizing">Restabilizing location</string>
+    <string name="toast_invalid_shared_location">Unable to parse shared location</string>
+    <string name="err_missing_permissions">Missing permissions; please grant access</string>
+    <string name="err_missing_permissions_list">Missing permissions: %1$s</string>
+    <string name="err_enable_system_location">Please turn on system location service</string>
+    <string name="err_select_mock_app">Please select GPSer as the mock location app in Developer Options</string>
+    <string name="err_plan_route_first">Please plan and confirm a route first</string>
+    <string name="err_missing_sim_engine">Location simulation engine unavailable</string>
+    <string name="err_select_destination_first">Please select a destination first</string>
+    <string name="err_mark_at_least_one_point">Please mark at least one destination on the map</string>
+    <string name="err_search_failed">Search failed</string>
+    <string name="err_no_route_found">No feasible route found</string>
+    <string name="err_route_plan_failed">Route planning failed</string>
+    <string name="label_coordinate_location">Coordinates</string>
+    <string name="label_searched_place">Selected Place</string>
+    <string name="label_map_pin">Dropped Pin</string>
+    <string name="label_route_to">To %1$s</string>
+    <string name="label_navigation_route">Navigation Route</string>
+    <string name="label_route_start">Route Start</string>
+    <string name="label_custom_route_named">Custom Route-%1$d</string>
+    <string name="label_current_anchor">Current Anchor</string>
+    <string name="label_joystick_anchor">Joystick Stop</string>
+    <string name="label_joystick_moving">Joystick Moving</string>
+    <string name="label_random_walk_moving">Random Walk</string>
+    <string name="label_walk_anchor">Walk Stop</string>
+    <string name="label_arrived_location">Arrived Location</string>
+    <string name="label_route_moving">Route Moving</string>
 </resources>

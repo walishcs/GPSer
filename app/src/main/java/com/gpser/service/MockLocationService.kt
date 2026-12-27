@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -51,6 +52,7 @@ import com.gpser.model.TravelMode
 import com.gpser.model.evaluateRestorationState
 import com.gpser.simulation.EnvironmentProfile
 import com.gpser.simulation.LocationSimulationEngine
+import com.gpser.util.AppLocaleManager
 import com.gpser.util.MockEnvironmentChecker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -88,6 +90,14 @@ class MockLocationService : Service() {
     private var lastNotificationContent: String? = null
     private var lastNotificationAtMillis = 0L
     private var joystickActiveMoving = false
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
+
+    private fun locString(@StringRes id: Int, vararg args: Any): String {
+        return AppLocaleManager.wrapContext(this).getString(id, *args)
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -173,7 +183,7 @@ class MockLocationService : Service() {
         val missingPermissions = MockEnvironmentChecker.missingLocationPermissions(this)
         if (missingPermissions.isNotEmpty()) {
             failStartup(
-                message = "缺少權限：${missingPermissions.joinToString()}",
+                message = locString(R.string.err_missing_permissions_list, missingPermissions.joinToString()),
                 cleanupStartedComponents = true,
                 stopService = true,
             )
@@ -182,7 +192,7 @@ class MockLocationService : Service() {
 
         if (!MockEnvironmentChecker.isSystemLocationEnabled(this)) {
             failStartup(
-                message = "請先開啟系統定位服務",
+                message = locString(R.string.err_enable_system_location),
                 cleanupStartedComponents = true,
                 stopService = true,
             )
@@ -191,7 +201,7 @@ class MockLocationService : Service() {
 
         if (!MockEnvironmentChecker.isMockLocationAppSelected(this)) {
             failStartup(
-                message = "請在開發人員選項中將 GPSer 設為模擬位置應用程式",
+                message = locString(R.string.err_select_mock_app),
                 cleanupStartedComponents = true,
                 stopService = true,
             )
@@ -282,7 +292,7 @@ class MockLocationService : Service() {
             MovementMode.CUSTOM_ROUTE -> {
                 val plannedRoute = startupPlan.plannedRoute ?: run {
                     failStartup(
-                        message = "請先規劃並確認路線",
+                        message = locString(R.string.err_plan_route_first),
                         cleanupStartedComponents = true,
                         stopService = true,
                     )
@@ -318,9 +328,21 @@ class MockLocationService : Service() {
         joystickActiveMoving = false
 
         val anchoredPoint = controller.target.value
-        val anchoredName = when (anchoredPoint.name.trim()) {
-            "", "路線移動中", "隨機步行", "搖桿移動中", "路線起點" -> "目前停留點"
-            else -> anchoredPoint.name
+        val genericNames = setOf(
+            "",
+            locString(R.string.label_route_moving),
+            locString(R.string.label_random_walk_moving),
+            locString(R.string.label_joystick_moving),
+            locString(R.string.label_route_start),
+            "路線移動中",
+            "隨機步行",
+            "搖桿移動中",
+            "路線起點",
+        )
+        val anchoredName = if (anchoredPoint.name.trim() in genericNames) {
+            locString(R.string.label_current_anchor)
+        } else {
+            anchoredPoint.name
         }
         val anchoredTarget = TargetLocation(
             name = anchoredName,
@@ -382,7 +404,7 @@ class MockLocationService : Service() {
                 if (!vector.isActive) {
                     if (joystickActiveMoving) {
                         joystickActiveMoving = false
-                        val stopped = controller.target.value.copy(name = "搖桿停留點")
+                        val stopped = controller.target.value.copy(name = locString(R.string.label_joystick_anchor))
                         anchorFixedAt(stopped)
                         controller.onStoppedMovementAndFixed(stopped)
                         releaseWakeLock()
@@ -417,7 +439,7 @@ class MockLocationService : Service() {
                         distanceMeters = speedMps * dtSeconds,
                     )
                     val nextTarget = TargetLocation(
-                        name = "搖桿移動中",
+                        name = locString(R.string.label_joystick_moving),
                         latitude = nextLat,
                         longitude = nextLng,
                     )
@@ -503,7 +525,7 @@ class MockLocationService : Service() {
                         current = step.point
                         heading = step.headingDeg
                         val displayTarget = TargetLocation(
-                            name = "隨機步行",
+                            name = locString(R.string.label_random_walk_moving),
                             latitude = step.point.lat,
                             longitude = step.point.lng,
                         )
@@ -526,7 +548,7 @@ class MockLocationService : Service() {
 
                     is StepResult.ReachedBoundary -> {
                         val reachedTarget = TargetLocation(
-                            name = "步行停留點",
+                            name = locString(R.string.label_walk_anchor),
                             latitude = step.point.lat,
                             longitude = step.point.lng,
                         )
@@ -563,7 +585,7 @@ class MockLocationService : Service() {
         val startTick = session.currentProgress(now)
         val startPoint = startTick.point
         val startTarget = TargetLocation(
-            name = "路線起點",
+            name = locString(R.string.label_route_start),
             latitude = startPoint.lat,
             longitude = startPoint.lng,
         )
@@ -587,7 +609,7 @@ class MockLocationService : Service() {
                 publishRouteTick(tick = tick)
                 if (tick.reachedDestination) {
                     val arrivedTarget = TargetLocation(
-                        name = "已抵達位置",
+                        name = locString(R.string.label_arrived_location),
                         latitude = tick.point.lat,
                         longitude = tick.point.lng,
                     )
@@ -611,7 +633,7 @@ class MockLocationService : Service() {
 
     private fun publishRouteTick(tick: SimulationTick) {
         val displayTarget = TargetLocation(
-            name = "路線移動中",
+            name = locString(R.string.label_route_moving),
             latitude = tick.point.lat,
             longitude = tick.point.lng,
         )
@@ -671,7 +693,7 @@ class MockLocationService : Service() {
 
     private fun injectNextSample() {
         val sample = simulationEngine?.nextSample() ?: run {
-            controller.onError("缺少定位模擬引擎")
+            controller.onError(locString(R.string.err_missing_sim_engine))
             return
         }
         injector.inject(sample)
@@ -884,13 +906,16 @@ class MockLocationService : Service() {
         return when (val state = controller.state.value) {
             MockState.Running -> {
                 if (joystickActiveMoving) {
-                    return "搖桿移動中"
+                    return locString(R.string.notification_joystick_moving)
                 }
                 when (controller.movementMode.value) {
                     MovementMode.RANDOM_WALK -> {
                         when (controller.movementState.value) {
                             MovementState.Walking -> getRunningContentText()
-                            MovementState.ReachedBoundary -> "${getRunningContentText()} / 已達邊界"
+                            MovementState.ReachedBoundary -> locString(
+                                R.string.notification_reached_boundary,
+                                getRunningContentText(),
+                            )
                             MovementState.Paused -> getPausedContentText()
                             else -> getRunningContentText()
                         }
@@ -899,7 +924,7 @@ class MockLocationService : Service() {
                     MovementMode.POINT_TO_POINT_NAV,
                     MovementMode.CUSTOM_ROUTE -> {
                         when (controller.movementState.value) {
-                            MovementState.ReachedDestination -> "已抵達終點，已固定目前位置"
+                            MovementState.ReachedDestination -> locString(R.string.notification_reached_destination)
                             MovementState.Paused -> getPausedContentText()
                             else -> getRunningContentText()
                         }
@@ -910,19 +935,19 @@ class MockLocationService : Service() {
             }
 
             MockState.Paused -> getPausedContentText()
-            MockState.Idle -> "服務未執行"
-            is MockState.Error -> "${getString(R.string.notification_content_error)}：${state.message}"
+            MockState.Idle -> locString(R.string.notification_service_idle)
+            is MockState.Error -> "${locString(R.string.notification_content_error)}: ${state.message}"
         }
     }
 
     private fun getRunningContentText(): String {
         val modeLabel = when (controller.movementMode.value) {
-            MovementMode.FIXED -> "固定定位"
-            MovementMode.RANDOM_WALK -> "隨機步行"
-            MovementMode.POINT_TO_POINT_NAV -> "兩點導航"
-            MovementMode.CUSTOM_ROUTE -> "指定路線"
+            MovementMode.FIXED -> locString(R.string.diag_mode_fixed)
+            MovementMode.RANDOM_WALK -> locString(R.string.diag_mode_random_walk)
+            MovementMode.POINT_TO_POINT_NAV -> locString(R.string.diag_mode_point_to_point)
+            MovementMode.CUSTOM_ROUTE -> locString(R.string.diag_mode_custom_route)
         }
-        return getString(
+        return locString(
             R.string.notification_content_running,
             modeLabel,
             controller.target.value.name,
@@ -930,7 +955,7 @@ class MockLocationService : Service() {
     }
 
     private fun getPausedContentText(): String {
-        return "已暫停移動，維持目前位置"
+        return locString(R.string.notification_paused_holding)
     }
 
     private fun environmentFor(mode: MovementMode): EnvironmentProfile {

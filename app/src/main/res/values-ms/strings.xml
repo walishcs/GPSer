@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Foreground notification -->
+    <string name="notification_channel_name">Perkhidmatan Simulasi Lokasi</string>
+    <string name="notification_channel_desc">Menghantar lokasi simulasi secara berterusan ke sistem</string>
+    <string name="notification_title">Simulasi Lokasi GPSer Aktif</string>
+    <string name="notification_content_running">Mensimulasi: %1$s / %2$s</string>
+    <string name="notification_content_paused">Simulasi lokasi dijeda</string>
+    <string name="notification_content_error">Ralat simulasi lokasi</string>
+    <string name="notification_joystick_moving">Bergerak dengan kayu bedik</string>
+    <string name="notification_reached_boundary">%1$s / Sempadan dicapai</string>
+    <string name="notification_reached_destination">Tiba di destinasi, lokasi ditetapkan di sini</string>
+    <string name="notification_service_idle">Perkhidmatan tidak aktif</string>
+    <string name="notification_paused_holding">Pergerakan dijeda, mengekalkan lokasi semasa</string>
+
+    <!-- Travel modes -->
+    <string name="mode_walk">Jalan</string>
+    <string name="mode_bike">Basikal</string>
+    <string name="mode_scooter">Motosikal</string>
+    <string name="mode_car">Kereta</string>
+    <string name="mode_turbo">Turbo</string>
+    <string name="speed_approx_kmh">~%1$d km/j</string>
+
+    <!-- Map controls & search -->
+    <string name="search_placeholder">Cari tempat atau masukkan koordinat</string>
+    <string name="cd_clear_search">Kosongkan carian</string>
+    <string name="cd_menu_settings">Menu dan tetapan</string>
+    <string name="cd_zoom_in">Zum masuk peta</string>
+    <string name="cd_zoom_out">Zum keluar peta</string>
+    <string name="cd_floating_joystick">Kayu bedik terapung</string>
+    <string name="cd_recenter_map">Kembali ke lokasi semasa</string>
+    <string name="search_recent_title">Carian terkini</string>
+    <string name="action_clear">Kosongkan</string>
+    <string name="cd_delete_search_history">Padam sejarah carian</string>
+    <string name="search_loading">Mencari…</string>
+    <string name="chip_favorites">Kegemaran</string>
+    <string name="chip_custom_route">Laluan Tersuai</string>
+    <string name="chip_random_walk">Jalan Rawak</string>
+
+    <!-- Anchor & destination panels -->
+    <string name="cd_bookmark_current">Simpan lokasi ini</string>
+    <string name="cd_bookmark_target">Simpan destinasi</string>
+    <string name="cd_clear_destination">Batal pilihan</string>
+    <string name="hint_select_next_destination">Ketik peta atau cari untuk pilih destinasi seterusnya</string>
+    <string name="hint_select_start_or_fix">Ketik peta untuk pilih titik mula, atau tetapkan di sini</string>
+    <string name="action_disable_simulation">Hentikan</string>
+    <string name="action_fix_here">Tetap di Sini</string>
+    <string name="route_planning">Merancang laluan…</string>
+    <string name="route_distance_eta">%1$s · ~%2$s</string>
+    <string name="route_straight_distance">%1$s, %2$s · Lurus %3$s</string>
+    <string name="action_start_navigation">Mula Navigasi</string>
+    <string name="action_direct_jump">Lompat</string>
+    <string name="action_set_initial_point">Tetap Titik Mula</string>
+    <string name="action_plan_route">Rancang Laluan</string>
+
+    <!-- Active movement panel -->
+    <string name="movement_navigating">Sedang menavigasi</string>
+    <string name="movement_custom_route">Mengikut laluan tersuai</string>
+    <string name="movement_random_walk">Berjalan secara rawak</string>
+    <string name="movement_fixed">Lokasi ditetapkan</string>
+    <string name="movement_paused">Pergerakan dijeda</string>
+    <string name="movement_remaining">Baki %1$s · ~%2$s</string>
+    <string name="movement_distance_from_center">%1$s dari pusat</string>
+    <string name="action_resume">Sambung</string>
+    <string name="action_pause">Jeda</string>
+    <string name="action_stop_and_fix">Berhenti di Sini</string>
+
+    <!-- Custom route & random walk panels -->
+    <string name="custom_route_title">Laluan Tersuai</string>
+    <string name="custom_route_hint">Ketik peta untuk tambah titik (%1$d titik termasuk mula)</string>
+    <string name="cd_close_custom_route">Tutup laluan tersuai</string>
+    <string name="custom_route_snap_to_road">Ikut jalan raya</string>
+    <string name="action_saved_routes">Disimpan</string>
+    <string name="cd_undo_point">Buat asal titik</string>
+    <string name="cd_clear_route">Kosongkan laluan</string>
+    <string name="action_start_route">Mula Ikut Laluan</string>
+    <string name="random_walk_title">Jalan Rawak</string>
+    <string name="random_walk_radius_hint">Berpusat di sini, jejari %1$d m</string>
+    <string name="cd_close">Tutup</string>
+    <string name="action_start_random_walk">Mula Jalan Rawak</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_jump_title">Lompat terus ke lokasi ini?</string>
+    <string name="dialog_jump_body">Ini akan memindahkan lokasi simulasi serta-merta ke destinasi tanpa melalui laluan sebenar.</string>
+    <string name="dialog_jump_target">Destinasi: %1$s</string>
+    <string name="dialog_jump_distance">Jarak lurus: %1$s</string>
+    <string name="action_confirm_jump">Sahkan Lompatan</string>
+    <string name="action_cancel">Batal</string>
+    <string name="dialog_add_favorite_title">Tambah ke Kegemaran</string>
+    <string name="field_name">Nama</string>
+    <string name="action_save">Simpan</string>
+
+    <!-- Sheets & menu -->
+    <string name="menu_joystick_disable">Tutup Kayu Bedik Terapung</string>
+    <string name="menu_joystick_enable">Buka Kayu Bedik Terapung</string>
+    <string name="menu_joystick_subtitle">Kawal arah pergerakan terus di atas aplikasi lain</string>
+    <string name="menu_disable_sim_title">Hentikan Simulasi Lokasi</string>
+    <string name="menu_disable_sim_subtitle">Kosongkan saluran simulasi dan pulihkan GPS sebenar</string>
+    <string name="menu_language_title">Bahasa</string>
+    <string name="menu_language_subtitle">Semasa: %1$s</string>
+    <string name="menu_settings_title">Kebenaran &amp; Tetapan Sistem</string>
+    <string name="menu_settings_subtitle">Aplikasi lokasi olokan, kebenaran lokasi, tindanan, dan bateri</string>
+    <string name="menu_diagnostics_title">Diagnostik Lokasi</string>
+    <string name="menu_diagnostics_subtitle">Semak status saluran GPS / Network / Fused dan laporan</string>
+    <string name="sheet_language_title">Pilih Bahasa</string>
+    <string name="lang_follow_system">Ikut Sistem</string>
+    <string name="sheet_favorites_title">Kegemaran</string>
+    <string name="action_save_current_location">Simpan Lokasi Semasa</string>
+    <string name="favorites_empty">Tiada lokasi disimpan lagi. Ketik mana-mana tempat di peta untuk menyimpannya.</string>
+    <string name="cd_delete_favorite">Padam kegemaran</string>
+    <string name="sheet_saved_routes_title">Laluan Disimpan</string>
+    <string name="cd_delete_route">Padam laluan</string>
+
+    <!-- Status summary -->
+    <string name="status_idle">Belum dimulakan</string>
+    <string name="status_simulating_at">Mensimulasi: %1$s</string>
+    <string name="status_paused">Pergerakan dijeda, mengekalkan lokasi semasa</string>
+    <string name="status_error">Ralat simulasi</string>
+    <string name="status_random_walk">Berjalan secara rawak</string>
+    <string name="status_route_moving">Mensimulasi laluan</string>
+
+    <!-- Distance & duration units -->
+    <string name="distance_km">%1$.1f km</string>
+    <string name="distance_m">%1$d m</string>
+    <string name="duration_sec">%1$d saat</string>
+    <string name="duration_min">%1$d min</string>
+    <string name="duration_hour_min">%1$d jam %2$d min</string>
+
+    <!-- Onboarding screen -->
+    <string name="onboarding_title">Tetapan Sistem</string>
+    <string name="onboarding_subtitle">Lengkapkan kebenaran wajib untuk mula menggunakan GPSer</string>
+    <string name="cd_recheck">Semak semula</string>
+    <string name="onboarding_section_required">Wajib</string>
+    <string name="onboarding_mock_app_title">Pilih Aplikasi Lokasi Olokan</string>
+    <string name="onboarding_mock_app_ready">GPSer telah dipilih</string>
+    <string name="onboarding_mock_app_pending">Dalam Pilihan Pembangun, tetapkan “Pilih aplikasi lokasi olokan” kepada GPSer</string>
+    <string name="onboarding_mock_app_action">Pilihan Pembangun</string>
+    <string name="onboarding_location_title">Hidupkan Lokasi Sistem</string>
+    <string name="onboarding_location_ready">Perkhidmatan lokasi sistem dihidupkan</string>
+    <string name="onboarding_location_pending">Hidupkan lokasi sistem supaya aplikasi sasaran boleh membaca koordinat simulasi</string>
+    <string name="onboarding_location_action">Tetapan Lokasi</string>
+    <string name="onboarding_permission_title">Benarkan Lokasi Tepat</string>
+    <string name="onboarding_permission_ready">Kebenaran lokasi tepat diberikan</string>
+    <string name="onboarding_permission_pending">Benarkan akses lokasi dan aktifkan “Gunakan lokasi tepat”</string>
+    <string name="onboarding_permission_action">Kebenaran Aplikasi</string>
+    <string name="onboarding_section_optional">Pilihan &amp; Bateri</string>
+    <string name="onboarding_overlay_title">Kebenaran Kayu Bedik Terapung</string>
+    <string name="onboarding_overlay_ready">Paparan di atas aplikasi lain dibenarkan</string>
+    <string name="onboarding_overlay_pending">Aktifkan untuk mengawal pergerakan dengan kayu bedik di atas aplikasi lain</string>
+    <string name="onboarding_overlay_action">Kebenaran Tindanan</string>
+    <string name="onboarding_notification_title">Pemberitahuan Berjalan</string>
+    <string name="onboarding_notification_ready">Pemberitahuan latar depan dihidupkan</string>
+    <string name="onboarding_notification_pending">Untuk memantau status lokasi; pilihan bagi fungsi utama</string>
+    <string name="onboarding_notification_action">Pemberitahuan</string>
+    <string name="onboarding_battery_title">Pengoptimuman Bateri</string>
+    <string name="onboarding_battery_ready">Ditetapkan tanpa sekatan</string>
+    <string name="onboarding_battery_pending">Tetapkan tanpa sekatan jika laluan latar belakang yang panjang dihentikan sistem</string>
+    <string name="onboarding_battery_action">Tetapan Bateri</string>
+    <string name="onboarding_cta_start">Mula Guna GPSer</string>
+    <string name="onboarding_cta_grant_location">Benarkan Lokasi Tepat</string>
+    <string name="cd_completed">Selesai</string>
+
+    <!-- Diagnostic screen -->
+    <string name="cd_back">Kembali</string>
+    <string name="diag_title">Diagnostik Lokasi</string>
+    <string name="cd_refresh">Muat semula</string>
+    <string name="diag_verdict_header">Keputusan · %1$s</string>
+    <string name="diag_section_channels">Saluran Lokasi</string>
+    <string name="diag_label_overall">Status Keseluruhan</string>
+    <string name="diag_label_mode">Mod</string>
+    <string name="diag_label_restoration">Pemulihan</string>
+    <string name="diag_label_fused_available">Fused Tersedia</string>
+    <string name="diag_label_fused_mock">Fused Mock</string>
+    <string name="diag_label_fused_error">Ralat Fused</string>
+    <string name="diag_yes">Ya</string>
+    <string name="diag_no">Tidak</string>
+    <string name="diag_enabled">Aktif</string>
+    <string name="diag_disabled">Mati</string>
+    <string name="diag_section_cache">Cache Lokasi Sistem</string>
+    <string name="diag_section_device">Peranti &amp; Persekitaran</string>
+    <string name="diag_label_device">Peranti</string>
+    <string name="diag_label_mock_app">Aplikasi Lokasi Olokan</string>
+    <string name="diag_configured">Ditetapkan</string>
+    <string name="diag_not_configured">Belum Ditetapkan</string>
+    <string name="diag_label_permissions">Kebenaran</string>
+    <string name="diag_permissions_complete">Lengkap</string>
+    <string name="diag_label_checked_at">Masa Semakan</string>
+    <string name="diag_report_clip_label">Laporan Diagnostik GPSer</string>
+    <string name="diag_action_copy_report">Salin Laporan</string>
+    <string name="diag_action_recheck">Semak Semula</string>
+    <string name="diag_fixed_readiness_header">Kestabilan Titik Tetap · %1$d/100</string>
+    <string name="diag_label_state">Keadaan</string>
+    <string name="diag_action_restabilize">Stabilkan Semula Lokasi</string>
+    <string name="diag_no_readable_location">Tiada lokasi boleh dibaca</string>
+    <string name="diag_verdict_ok">Normal</string>
+    <string name="diag_verdict_warning">Perlu Semak</string>
+    <string name="diag_verdict_blocked">Disekat</string>
+    <string name="diag_fp_idle">Tidak Aktif</string>
+    <string name="diag_fp_starting">Memulakan</string>
+    <string name="diag_fp_bursting">Suntikan Pantas</string>
+    <string name="diag_fp_settling">Menstabilkan</string>
+    <string name="diag_fp_ready">Stabil</string>
+    <string name="diag_fp_degraded">Separa Aktif</string>
+    <string name="diag_fp_blocked">Disekat</string>
+    <string name="diag_fp_stopped">Dihentikan</string>
+    <string name="diag_mode_fixed">Lokasi Tetap</string>
+    <string name="diag_mode_random_walk">Jalan Rawak</string>
+    <string name="diag_mode_point_to_point">Navigasi Titik ke Titik</string>
+    <string name="diag_mode_custom_route">Laluan Tersuai</string>
+    <string name="diag_restore_not_requested">Belum Diminta</string>
+    <string name="diag_restore_cleaning">Menutup</string>
+    <string name="diag_restore_restored">Ditutup</string>
+    <string name="diag_restore_attention">Perlu Semak</string>
+
+    <!-- Toasts, errors & generated place labels -->
+    <string name="toast_grant_location_permission">Sila berikan kebenaran lokasi dahulu</string>
+    <string name="toast_enable_system_location">Sila hidupkan lokasi sistem dahulu</string>
+    <string name="toast_select_mock_app">Sila pilih GPSer sebagai aplikasi lokasi olokan dahulu</string>
+    <string name="toast_jumped_to">Melompat ke %1$s</string>
+    <string name="toast_fixed_at">Ditetapkan di %1$s</string>
+    <string name="toast_enable_overlay_permission">Sila hidupkan kebenaran “Paparan di atas aplikasi lain” dahulu</string>
+    <string name="toast_imported_location">Lokasi diimport: %1$s</string>
+    <string name="toast_nav_started">Navigasi dimulakan</string>
+    <string name="toast_custom_route_started">Laluan tersuai dimulakan</string>
+    <string name="toast_random_walk_started">Jalan rawak dimulakan</string>
+    <string name="toast_stopped_and_fixed">Berhenti dan ditetapkan di sini</string>
+    <string name="toast_disabling_simulation">Menghentikan simulasi lokasi</string>
+    <string name="toast_restabilizing">Menstabilkan semula lokasi</string>
+    <string name="toast_invalid_shared_location">Tidak dapat menghuraikan lokasi yang dikongsi</string>
+    <string name="err_missing_permissions">Kebenaran tidak lengkap</string>
+    <string name="err_missing_permissions_list">Kebenaran kurang: %1$s</string>
+    <string name="err_enable_system_location">Sila hidupkan perkhidmatan lokasi sistem dahulu</string>
+    <string name="err_select_mock_app">Tetapkan GPSer sebagai aplikasi lokasi olokan dalam Pilihan Pembangun</string>
+    <string name="err_plan_route_first">Sila rancang dan sahkan laluan dahulu</string>
+    <string name="err_missing_sim_engine">Enjin simulasi lokasi tidak tersedia</string>
+    <string name="err_select_destination_first">Sila pilih destinasi dahulu</string>
+    <string name="err_mark_at_least_one_point">Sila tandakan sekurang-kurangnya satu destinasi di peta</string>
+    <string name="err_search_failed">Carian gagal</string>
+    <string name="err_no_route_found">Tiada laluan ditemui</string>
+    <string name="err_route_plan_failed">Perancangan laluan gagal</string>
+    <string name="label_coordinate_location">Koordinat</string>
+    <string name="label_searched_place">Tempat Dipilih</string>
+    <string name="label_map_pin">Pin Peta</string>
+    <string name="label_route_to">Ke %1$s</string>
+    <string name="label_navigation_route">Laluan Navigasi</string>
+    <string name="label_route_start">Mula Laluan</string>
+    <string name="label_custom_route_named">Laluan Tersuai-%1$d</string>
+    <string name="label_current_anchor">Titik Henti Semasa</string>
+    <string name="label_joystick_anchor">Titik Henti Kayu Bedik</string>
+    <string name="label_joystick_moving">Bergerak dengan Kayu Bedik</string>
+    <string name="label_random_walk_moving">Jalan Rawak</string>
+    <string name="label_walk_anchor">Titik Henti Jalan</string>
+    <string name="label_arrived_location">Lokasi Tiba</string>
+    <string name="label_route_moving">Bergerak di Laluan</string>
+</resources>

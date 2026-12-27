@@ -1,5 +1,6 @@
 package com.gpser
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.net.Uri
@@ -43,6 +44,8 @@ import com.gpser.ui.GpserViewModel
 import com.gpser.ui.GpserViewModelFactory
 import com.gpser.ui.OnboardingScreen
 import com.gpser.ui.theme.GPSerTheme
+import com.gpser.util.AppLanguage
+import com.gpser.util.AppLocaleManager
 import com.gpser.util.LocationDiagnosticsReader
 import com.gpser.util.MockEnvironmentChecker
 import com.gpser.util.SharedLocationParser
@@ -54,6 +57,10 @@ class MainActivity : ComponentActivity() {
     private val controller = MockControllerStore.instance
     private val sharedLocationRequest = MutableStateFlow<SharedLocationRequest?>(null)
     private var sharedLocationRequestId = 0L
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -96,9 +103,11 @@ class MainActivity : ComponentActivity() {
                     placeSearchRepository = placeSearchRepository,
                     routePlanner = routePlanner,
                     controller = controller,
+                    appContext = applicationContext,
                 ),
             )
             val uiState by gpserViewModel.uiState.collectAsState()
+            val selectedLanguage = remember { AppLocaleManager.getSelectedLanguage(this@MainActivity) }
 
             var showOnboarding by rememberSaveable { mutableStateOf(!hasCompletedOnboarding) }
             var activeScreen by rememberSaveable { mutableStateOf(AppScreen.MAP) }
@@ -143,21 +152,21 @@ class MainActivity : ComponentActivity() {
             fun verifyPrerequisitesOrPrompt(): Boolean {
                 refreshEnvironmentStatus()
                 if (missingLocationPermissions.isNotEmpty()) {
-                    controller.onError("缺少權限，請完成授權")
+                    controller.onError(getString(R.string.err_missing_permissions))
                     showOnboarding = true
-                    Toast.makeText(this@MainActivity, "請先授予定位權限", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, getString(R.string.toast_grant_location_permission), Toast.LENGTH_SHORT).show()
                     return false
                 }
                 if (!isSystemLocationEnabled) {
-                    controller.onError("請先開啟系統定位服務")
+                    controller.onError(getString(R.string.err_enable_system_location))
                     showOnboarding = true
-                    Toast.makeText(this@MainActivity, "請先開啟系統定位", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, getString(R.string.toast_enable_system_location), Toast.LENGTH_SHORT).show()
                     return false
                 }
                 if (!isMockAppSelected) {
-                    controller.onError("請在開發人員選項中指定 GPSer 為模擬位置 App")
+                    controller.onError(getString(R.string.err_select_mock_app))
                     showOnboarding = true
-                    Toast.makeText(this@MainActivity, "請先指定模擬位置 App", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, getString(R.string.toast_select_mock_app), Toast.LENGTH_SHORT).show()
                     return false
                 }
                 return true
@@ -190,7 +199,11 @@ class MainActivity : ComponentActivity() {
                     ContextCompat.startForegroundService(this@MainActivity, intent)
                     Toast.makeText(
                         this@MainActivity,
-                        if (isTeleport) "已跳躍至 ${target.name}" else "已固定於 ${target.name}",
+                        if (isTeleport) {
+                            getString(R.string.toast_jumped_to, target.name)
+                        } else {
+                            getString(R.string.toast_fixed_at, target.name)
+                        },
                         Toast.LENGTH_SHORT,
                     ).show()
                 }
@@ -204,7 +217,7 @@ class MainActivity : ComponentActivity() {
                 if (!MockEnvironmentChecker.canDrawOverlays(this@MainActivity)) {
                     Toast.makeText(
                         this@MainActivity,
-                        "請先開啟「顯示在其他應用程式上層」權限",
+                        getString(R.string.toast_enable_overlay_permission),
                         Toast.LENGTH_SHORT,
                     ).show()
                     openOverlayPermissionSettings()
@@ -223,7 +236,11 @@ class MainActivity : ComponentActivity() {
                 val req = pendingSharedLocation ?: return@LaunchedEffect
                 gpserViewModel.applySharedTarget(req.target)
                 activeScreen = AppScreen.MAP
-                Toast.makeText(this@MainActivity, "已匯入位置：${req.target.name}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this@MainActivity,
+                    getString(R.string.toast_imported_location, req.target.name),
+                    Toast.LENGTH_SHORT,
+                ).show()
                 sharedLocationRequest.value = null
             }
 
@@ -262,6 +279,14 @@ class MainActivity : ComponentActivity() {
                         AppScreen.MAP -> {
                             GpserMapScreen(
                                 uiState = uiState,
+                                selectedLanguage = selectedLanguage,
+                                onSelectLanguage = { language ->
+                                    AppLocaleManager.setSelectedLanguage(this@MainActivity, language)
+                                    if (uiState.joystickEnabled) {
+                                        startService(FloatingJoystickService.refreshLocaleIntent(this@MainActivity))
+                                    }
+                                    recreate()
+                                },
                                 onSearchQueryChanged = { gpserViewModel.onSearchQueryChanged(it) },
                                 onSearchExpandedChanged = { gpserViewModel.onSearchExpandedChanged(it) },
                                 onSuggestionSelected = { gpserViewModel.onSuggestionSelected(it) },
@@ -278,19 +303,32 @@ class MainActivity : ComponentActivity() {
                                 onUpdateRandomWalkRadius = { gpserViewModel.updateRandomWalkRadius(it) },
                                 onStartNavigation = {
                                     gpserViewModel.prepareNavigationStart(
-                                        onReady = { launchServiceWithMode(MovementMode.POINT_TO_POINT_NAV, "開始導航移動") },
+                                        onReady = {
+                                            launchServiceWithMode(
+                                                MovementMode.POINT_TO_POINT_NAV,
+                                                getString(R.string.toast_nav_started),
+                                            )
+                                        },
                                         onError = { msg -> Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show() },
                                     )
                                 },
                                 onStartCustomRoute = {
                                     gpserViewModel.prepareCustomRouteStart(
-                                        onReady = { launchServiceWithMode(MovementMode.CUSTOM_ROUTE, "開始自訂路線移動") },
+                                        onReady = {
+                                            launchServiceWithMode(
+                                                MovementMode.CUSTOM_ROUTE,
+                                                getString(R.string.toast_custom_route_started),
+                                            )
+                                        },
                                         onError = { msg -> Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show() },
                                     )
                                 },
                                 onStartRandomWalk = {
                                     gpserViewModel.prepareRandomWalkStart()
-                                    launchServiceWithMode(MovementMode.RANDOM_WALK, "開始隨機步行")
+                                    launchServiceWithMode(
+                                        MovementMode.RANDOM_WALK,
+                                        getString(R.string.toast_random_walk_started),
+                                    )
                                 },
                                 onStartInitialFixed = { target ->
                                     startFixedOrTeleport(target, isTeleport = false)
@@ -321,12 +359,20 @@ class MainActivity : ComponentActivity() {
                                 onStopMovementAndFix = {
                                     startService(MockLocationService.stopMovementAndFixIntent(this@MainActivity))
                                     gpserViewModel.onMovementStoppedAndAnchored()
-                                    Toast.makeText(this@MainActivity, "已停止移動並固定於此處", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(
+                                        this@MainActivity,
+                                        getString(R.string.toast_stopped_and_fixed),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
                                 },
                                 onDisableSimulation = {
                                     startService(FloatingJoystickService.stopIntent(this@MainActivity))
                                     startService(MockLocationService.stopIntent(this@MainActivity))
-                                    Toast.makeText(this@MainActivity, "正在關閉模擬定位", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(
+                                        this@MainActivity,
+                                        getString(R.string.toast_disabling_simulation),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
                                 },
                                 onToggleJoystick = { toggleFloatingJoystick() },
                                 onCenterOnCurrent = { gpserViewModel.centerOnCurrentPosition() },
@@ -361,7 +407,11 @@ class MainActivity : ComponentActivity() {
                                 onRefresh = { readDiagnosticsOnDemand() },
                                 onRestabilize = {
                                     startService(MockLocationService.restabilizeFixedIntent(this@MainActivity))
-                                    Toast.makeText(this@MainActivity, "正在重新穩定定位", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(
+                                        this@MainActivity,
+                                        getString(R.string.toast_restabilizing),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
                                 },
                                 onBack = { activeScreen = AppScreen.MAP },
                             )
@@ -391,7 +441,7 @@ class MainActivity : ComponentActivity() {
         }
         val target = sharedText?.let(SharedLocationParser::parse)
         if (target == null) {
-            Toast.makeText(this, "無法解析分享的位置", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.toast_invalid_shared_location), Toast.LENGTH_SHORT).show()
             return
         }
         sharedLocationRequestId += 1L

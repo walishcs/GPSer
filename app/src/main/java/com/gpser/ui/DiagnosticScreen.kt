@@ -32,8 +32,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.gpser.R
 import com.gpser.model.DiagnosticLocation
 import com.gpser.model.DiagnosticSnapshot
 import com.gpser.model.DiagnosticVerdictStatus
@@ -61,6 +63,7 @@ fun DiagnosticScreen(
     val haptics = rememberGpserHaptics()
     val verdict = snapshot.toDiagnosticVerdict()
     val report = snapshot.toCopyableDiagnosticReport()
+    val clipLabel = stringResource(R.string.diag_report_clip_label)
 
     Column(
         modifier = Modifier
@@ -84,9 +87,13 @@ fun DiagnosticScreen(
                         onBack()
                     },
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = GpserColors.InkBlack)
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.cd_back),
+                        tint = GpserColors.InkBlack,
+                    )
                 }
-                Text("定位診斷", style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.diag_title), style = MaterialTheme.typography.headlineSmall)
             }
             IconButton(
                 onClick = {
@@ -94,11 +101,17 @@ fun DiagnosticScreen(
                     onRefresh()
                 },
             ) {
-                Icon(Icons.Rounded.Refresh, contentDescription = "重新整理", tint = GpserColors.InkBlack)
+                Icon(
+                    Icons.Rounded.Refresh,
+                    contentDescription = stringResource(R.string.cd_refresh),
+                    tint = GpserColors.InkBlack,
+                )
             }
         }
 
-        DiagnosticSectionCard(title = "診斷結論 · ${verdictStatusLabel(verdict.status)}") {
+        DiagnosticSectionCard(
+            title = stringResource(R.string.diag_verdict_header, verdictStatusLabel(verdict.status)),
+        ) {
             Text(verdict.title, style = MaterialTheme.typography.titleMedium)
             if (verdict.blockers.isNotEmpty()) {
                 verdict.blockers.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = GpserColors.StatusError) }
@@ -116,31 +129,47 @@ fun DiagnosticScreen(
             )
         }
 
-        DiagnosticSectionCard(title = "定位通道") {
-            KeyValueLine("整體狀態", snapshot.injectorOverallState.name)
-            KeyValueLine("模式", movementModeLabel(snapshot.movementMode))
-            KeyValueLine("停止還原", restorationStateLabel(snapshot.restorationState))
+        DiagnosticSectionCard(title = stringResource(R.string.diag_section_channels)) {
+            KeyValueLine(stringResource(R.string.diag_label_overall), snapshot.injectorOverallState.name)
+            KeyValueLine(stringResource(R.string.diag_label_mode), movementModeLabel(snapshot.movementMode))
+            KeyValueLine(stringResource(R.string.diag_label_restoration), restorationStateLabel(snapshot.restorationState))
             snapshot.injectorStatuses.forEach { st ->
                 KeyValueLine(st.displayName, "${st.state}${st.lastErrorCode?.let { " ($it)" } ?: ""}")
             }
-            KeyValueLine("Fused 可用", if (snapshot.fusedAvailable) "是" else "否")
-            KeyValueLine("Fused Mock", if (snapshot.fusedMockModeEnabled) "已開啟" else "關閉")
+            KeyValueLine(
+                stringResource(R.string.diag_label_fused_available),
+                stringResource(if (snapshot.fusedAvailable) R.string.diag_yes else R.string.diag_no),
+            )
+            KeyValueLine(
+                stringResource(R.string.diag_label_fused_mock),
+                stringResource(if (snapshot.fusedMockModeEnabled) R.string.diag_enabled else R.string.diag_disabled),
+            )
             snapshot.fusedLastError?.let {
-                KeyValueLine("Fused 錯誤", it)
+                KeyValueLine(stringResource(R.string.diag_label_fused_error), it)
             }
         }
 
-        DiagnosticSectionCard(title = "系統回傳快取") {
+        DiagnosticSectionCard(title = stringResource(R.string.diag_section_cache)) {
             ProviderSummaryLine("GPS", snapshot.gpsLastKnown)
             ProviderSummaryLine("Network", snapshot.networkLastKnown)
         }
 
-        DiagnosticSectionCard(title = "裝置與環境") {
-            KeyValueLine("裝置", "${snapshot.deviceManufacturer} ${snapshot.deviceModel}")
+        DiagnosticSectionCard(title = stringResource(R.string.diag_section_device)) {
+            KeyValueLine(stringResource(R.string.diag_label_device), "${snapshot.deviceManufacturer} ${snapshot.deviceModel}")
             KeyValueLine("Android", "${snapshot.androidVersion} (API ${snapshot.androidApiLevel})")
-            KeyValueLine("模擬位置 App", if (snapshot.isMockAppSelected) "已設定" else "未設定")
-            KeyValueLine("權限", if (snapshot.missingPermissions.isEmpty()) "完整" else snapshot.missingPermissions.joinToString())
-            KeyValueLine("檢查時間", formatTime(snapshot.generatedAtMillis))
+            KeyValueLine(
+                stringResource(R.string.diag_label_mock_app),
+                stringResource(if (snapshot.isMockAppSelected) R.string.diag_configured else R.string.diag_not_configured),
+            )
+            KeyValueLine(
+                stringResource(R.string.diag_label_permissions),
+                if (snapshot.missingPermissions.isEmpty()) {
+                    stringResource(R.string.diag_permissions_complete)
+                } else {
+                    snapshot.missingPermissions.joinToString()
+                },
+            )
+            KeyValueLine(stringResource(R.string.diag_label_checked_at), formatTime(snapshot.generatedAtMillis))
         }
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -153,13 +182,13 @@ fun DiagnosticScreen(
                 onClick = {
                     haptics.primaryConfirm()
                     val clipboard = context.getSystemService(ClipboardManager::class.java)
-                    clipboard?.setPrimaryClip(ClipData.newPlainText("GPSer 診斷報告", report))
+                    clipboard?.setPrimaryClip(ClipData.newPlainText(clipLabel, report))
                 },
                 shape = CircleShape,
                 border = BorderStroke(1.dp, GpserColors.BorderGray),
                 modifier = Modifier.weight(1f),
             ) {
-                Text("複製報告")
+                Text(stringResource(R.string.diag_action_copy_report))
             }
             Button(
                 onClick = {
@@ -169,7 +198,7 @@ fun DiagnosticScreen(
                 shape = CircleShape,
                 modifier = Modifier.weight(1f),
             ) {
-                Text("重新檢查")
+                Text(stringResource(R.string.diag_action_recheck))
             }
         }
     }
@@ -181,8 +210,10 @@ private fun FixedPointSummaryCard(
     canRestabilize: Boolean,
     onRestabilize: () -> Unit,
 ) {
-    DiagnosticSectionCard(title = "固定點穩定度 · ${readiness.score}/100") {
-        KeyValueLine("狀態", fixedPointStateLabel(readiness.state))
+    DiagnosticSectionCard(
+        title = stringResource(R.string.diag_fixed_readiness_header, readiness.score),
+    ) {
+        KeyValueLine(stringResource(R.string.diag_label_state), fixedPointStateLabel(readiness.state))
         Text(readiness.summary, style = MaterialTheme.typography.bodySmall, color = GpserColors.SecondaryGray)
         KeyValueLine("GPS", readiness.gps.message)
         KeyValueLine("Network", readiness.network.message)
@@ -199,7 +230,7 @@ private fun FixedPointSummaryCard(
                 border = BorderStroke(1.dp, GpserColors.BorderGray),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("重新穩定目前定位")
+                Text(stringResource(R.string.diag_action_restabilize))
             }
         }
     }
@@ -240,7 +271,7 @@ private fun KeyValueLine(label: String, value: String) {
 @Composable
 private fun ProviderSummaryLine(name: String, location: DiagnosticLocation?) {
     if (location == null) {
-        KeyValueLine(name, "無可讀取位置")
+        KeyValueLine(name, stringResource(R.string.diag_no_readable_location))
     } else {
         KeyValueLine(
             name,
@@ -249,43 +280,55 @@ private fun ProviderSummaryLine(name: String, location: DiagnosticLocation?) {
     }
 }
 
+@Composable
 private fun verdictStatusLabel(status: DiagnosticVerdictStatus): String {
-    return when (status) {
-        DiagnosticVerdictStatus.Ok -> "正常"
-        DiagnosticVerdictStatus.Warning -> "需確認"
-        DiagnosticVerdictStatus.Blocked -> "受阻"
-    }
+    return stringResource(
+        when (status) {
+            DiagnosticVerdictStatus.Ok -> R.string.diag_verdict_ok
+            DiagnosticVerdictStatus.Warning -> R.string.diag_verdict_warning
+            DiagnosticVerdictStatus.Blocked -> R.string.diag_verdict_blocked
+        },
+    )
 }
 
+@Composable
 private fun fixedPointStateLabel(state: FixedPointReadinessState): String {
-    return when (state) {
-        FixedPointReadinessState.IDLE -> "未啟動"
-        FixedPointReadinessState.STARTING -> "啟動中"
-        FixedPointReadinessState.BURSTING -> "快速寫入中"
-        FixedPointReadinessState.SETTLING -> "穩定中"
-        FixedPointReadinessState.READY -> "已穩定"
-        FixedPointReadinessState.DEGRADED -> "部分可用"
-        FixedPointReadinessState.BLOCKED -> "受阻"
-        FixedPointReadinessState.STOPPED -> "已停止"
-    }
+    return stringResource(
+        when (state) {
+            FixedPointReadinessState.IDLE -> R.string.diag_fp_idle
+            FixedPointReadinessState.STARTING -> R.string.diag_fp_starting
+            FixedPointReadinessState.BURSTING -> R.string.diag_fp_bursting
+            FixedPointReadinessState.SETTLING -> R.string.diag_fp_settling
+            FixedPointReadinessState.READY -> R.string.diag_fp_ready
+            FixedPointReadinessState.DEGRADED -> R.string.diag_fp_degraded
+            FixedPointReadinessState.BLOCKED -> R.string.diag_fp_blocked
+            FixedPointReadinessState.STOPPED -> R.string.diag_fp_stopped
+        },
+    )
 }
 
+@Composable
 private fun movementModeLabel(mode: MovementMode): String {
-    return when (mode) {
-        MovementMode.FIXED -> "固定定位"
-        MovementMode.RANDOM_WALK -> "隨機步行"
-        MovementMode.POINT_TO_POINT_NAV -> "點到點導航"
-        MovementMode.CUSTOM_ROUTE -> "自訂路線"
-    }
+    return stringResource(
+        when (mode) {
+            MovementMode.FIXED -> R.string.diag_mode_fixed
+            MovementMode.RANDOM_WALK -> R.string.diag_mode_random_walk
+            MovementMode.POINT_TO_POINT_NAV -> R.string.diag_mode_point_to_point
+            MovementMode.CUSTOM_ROUTE -> R.string.diag_mode_custom_route
+        },
+    )
 }
 
+@Composable
 private fun restorationStateLabel(state: RestorationState): String {
-    return when (state) {
-        RestorationState.NOT_REQUESTED -> "未請求"
-        RestorationState.CLEANING -> "正在關閉"
-        RestorationState.RESTORED -> "已關閉"
-        RestorationState.ATTENTION_REQUIRED -> "待確認"
-    }
+    return stringResource(
+        when (state) {
+            RestorationState.NOT_REQUESTED -> R.string.diag_restore_not_requested
+            RestorationState.CLEANING -> R.string.diag_restore_cleaning
+            RestorationState.RESTORED -> R.string.diag_restore_restored
+            RestorationState.ATTENTION_REQUIRED -> R.string.diag_restore_attention
+        },
+    )
 }
 
 private fun formatTime(timeMillis: Long): String {
