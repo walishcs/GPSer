@@ -131,6 +131,7 @@ import com.gpser.model.MovementState
 import com.gpser.model.PlaceSuggestion
 import com.gpser.model.PlannedRouteState
 import com.gpser.model.RecentSelection
+import com.gpser.model.RouteSource
 import com.gpser.model.SavedRouteSummary
 import com.gpser.model.SpeedProfile
 import com.gpser.model.TargetLocation
@@ -1254,8 +1255,13 @@ private fun DestinationPreviewPanel(
                     is PlannedRouteState.Ready -> {
                         val etaSeconds = routeState.route.distanceMeters /
                             SpeedProfile.from(routeState.route.mode).avgSpeedMps.coerceAtLeast(0.5)
+                        val labelRes = if (routeState.route.source == RouteSource.DIRECT_FALLBACK) {
+                            R.string.route_distance_eta_direct
+                        } else {
+                            R.string.route_distance_eta
+                        }
                         stringResource(
-                            R.string.route_distance_eta,
+                            labelRes,
                             formatReadableDistance(routeState.route.distanceMeters),
                             formatReadableMinutes(etaSeconds),
                         )

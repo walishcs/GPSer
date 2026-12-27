@@ -58,6 +58,7 @@ enum class RouteInputMode {
 enum class RouteSource {
     OSRM,
     MANUAL,
+    DIRECT_FALLBACK,
 }
 
 data class RoutePoint(

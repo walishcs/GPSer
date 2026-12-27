@@ -110,7 +110,7 @@ class MainActivity : ComponentActivity() {
             val routeRepository = remember {
                 RouteRepository(LocationDatabase.get(this@MainActivity).locationDao())
             }
-            val routePlanner = remember { OsrmRoutePlanner() }
+            val routePlanner = remember { OsrmRoutePlanner(allowDirectFallback = true) }
             val placeSearchRepository = remember {
                 NominatimPlaceSearchRepository(
                     remote = FallbackPlaceSearchRemote(

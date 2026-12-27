@@ -47,6 +47,7 @@
     <string name="action_fix_here">Kunci di Sini</string>
     <string name="route_planning">Merencanakan rute…</string>
     <string name="route_distance_eta">%1$s · ~%2$s</string>
+    <string name="route_distance_eta_direct">%1$s · ~%2$s (Langsung)</string>
     <string name="route_straight_distance">%1$s, %2$s · Lurus %3$s</string>
     <string name="action_start_navigation">Mulai Navigasi</string>
     <string name="action_direct_jump">Lompat</string>

@@ -47,6 +47,7 @@
     <string name="action_fix_here">固定于此</string>
     <string name="route_planning">规划路线中…</string>
     <string name="route_distance_eta">%1$s · 约 %2$s</string>
+    <string name="route_distance_eta_direct">%1$s · 约 %2$s（直线备用）</string>
     <string name="route_straight_distance">%1$s, %2$s · 直线 %3$s</string>
     <string name="action_start_navigation">开始导航</string>
     <string name="action_direct_jump">直接跳跃</string>

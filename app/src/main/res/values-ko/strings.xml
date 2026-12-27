@@ -47,6 +47,7 @@
     <string name="action_fix_here">여기에 고정</string>
     <string name="route_planning">경로 계산 중…</string>
     <string name="route_distance_eta">%1$s · 약 %2$s</string>
+    <string name="route_distance_eta_direct">%1$s · 약 %2$s (직선)</string>
     <string name="route_straight_distance">%1$s, %2$s · 직선 %3$s</string>
     <string name="action_start_navigation">이동 시작</string>
     <string name="action_direct_jump">즉시 이동</string>

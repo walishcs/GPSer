@@ -1,10 +1,13 @@
 package com.gpser
 
+import com.gpser.domain.routing.FallbackOsrmRemote
+import com.gpser.domain.routing.OsrmHttpException
 import com.gpser.domain.routing.OsrmRemote
 import com.gpser.domain.routing.OsrmRouteData
 import com.gpser.domain.routing.OsrmRoutePlanner
 import com.gpser.domain.routing.OsrmRouteResponse
 import com.gpser.model.RoutePoint
+import com.gpser.model.RouteSource
 import com.gpser.model.TargetLocation
 import com.gpser.model.TravelMode
 import java.net.SocketTimeoutException
@@ -57,7 +60,7 @@ class OsrmRoutePlannerTest {
                 throw SocketTimeoutException("timeout")
             }
         }
-        val planner = OsrmRoutePlanner(remote = remote)
+        val planner = OsrmRoutePlanner(remote = remote, retryDelayMs = 0L)
 
         val error = runCatching {
             planner.planViaWaypoints(
@@ -71,5 +74,112 @@ class OsrmRoutePlannerTest {
 
         assertTrue(error is IllegalStateException)
         assertTrue(error?.message?.contains("逾時") == true)
+    }
+
+    @Test
+    fun planner_retriesOnHttp429_andCachesResult() = runBlocking {
+        var calls = 0
+        val remote = object : OsrmRemote {
+            override suspend fun route(profile: String, points: List<RoutePoint>): OsrmRouteResponse {
+                calls += 1
+                if (calls == 1) {
+                    throw OsrmHttpException(statusCode = 429, message = "rate limited")
+                }
+                return OsrmRouteResponse(
+                    code = "Ok",
+                    routes = listOf(
+                        OsrmRouteData(
+                            distanceMeters = 500.0,
+                            durationSeconds = 120.0,
+                            points = listOf(
+                                RoutePoint(25.0340, 121.5645, 0L),
+                                RoutePoint(25.0380, 121.5645, 0L),
+                            ),
+                        ),
+                    ),
+                )
+            }
+        }
+
+        val planner = OsrmRoutePlanner(remote = remote, retryDelayMs = 0L)
+        val first = planner.planPointToPoint(
+            start = TargetLocation("A", 25.0340, 121.5645),
+            end = TargetLocation("B", 25.0380, 121.5645),
+            mode = TravelMode.CAR,
+        )
+        val second = planner.planPointToPoint(
+            start = TargetLocation("A", 25.0340, 121.5645),
+            end = TargetLocation("B", 25.0380, 121.5645),
+            mode = TravelMode.TURBO,
+        )
+
+        assertEquals(2, calls)
+        assertEquals(RouteSource.OSRM, first.source)
+        assertEquals(TravelMode.TURBO, second.mode)
+        assertEquals(500.0, second.distanceMeters, 0.001)
+    }
+
+    @Test
+    fun fallbackRemote_switchesToSecondary_whenPrimaryFails() = runBlocking {
+        val primary = object : OsrmRemote {
+            override suspend fun route(profile: String, points: List<RoutePoint>): OsrmRouteResponse {
+                throw OsrmHttpException(statusCode = 503, message = "unavailable")
+            }
+        }
+        val secondary = object : OsrmRemote {
+            override suspend fun route(profile: String, points: List<RoutePoint>): OsrmRouteResponse {
+                return OsrmRouteResponse(
+                    code = "Ok",
+                    routes = listOf(
+                        OsrmRouteData(
+                            distanceMeters = 900.0,
+                            durationSeconds = 200.0,
+                            points = listOf(
+                                RoutePoint(25.0340, 121.5645, 0L),
+                                RoutePoint(25.0420, 121.5645, 0L),
+                            ),
+                        ),
+                    ),
+                )
+            }
+        }
+
+        val planner = OsrmRoutePlanner(
+            remote = FallbackOsrmRemote(listOf(primary, secondary)),
+            retryDelayMs = 0L,
+        )
+        val route = planner.planPointToPoint(
+            start = TargetLocation("A", 25.0340, 121.5645),
+            end = TargetLocation("B", 25.0420, 121.5645),
+            mode = TravelMode.SCOOTER,
+        )
+
+        assertEquals(RouteSource.OSRM, route.source)
+        assertEquals(900.0, route.distanceMeters, 0.001)
+    }
+
+    @Test
+    fun planner_fallsBackToDirectRoute_whenEnabledAndAllRemotesFail() = runBlocking {
+        val remote = object : OsrmRemote {
+            override suspend fun route(profile: String, points: List<RoutePoint>): OsrmRouteResponse {
+                throw OsrmHttpException(statusCode = 400, osrmCode = "NoRoute", message = "NoRoute")
+            }
+        }
+        val planner = OsrmRoutePlanner(
+            remote = remote,
+            allowDirectFallback = true,
+            retryDelayMs = 0L,
+        )
+
+        val route = planner.planPointToPoint(
+            start = TargetLocation("Taipei", 25.0340, 121.5645),
+            end = TargetLocation("Offshore", 25.0500, 121.5645),
+            mode = TravelMode.HYPER_200,
+        )
+
+        assertEquals(RouteSource.DIRECT_FALLBACK, route.source)
+        assertTrue(route.distanceMeters > 1500.0)
+        assertTrue(route.points.size >= 3)
+        assertEquals(TravelMode.HYPER_200, route.mode)
     }
 }

@@ -47,6 +47,7 @@
     <string name="action_fix_here">固定佇遮</string>
     <string name="route_planning">當咧排路線…</string>
     <string name="route_distance_eta">%1$s · 大約 %2$s</string>
+    <string name="route_distance_eta_direct">%1$s · 大約 %2$s（直線備援）</string>
     <string name="route_straight_distance">%1$s, %2$s · 直線 %3$s</string>
     <string name="action_start_navigation">開始導航</string>
     <string name="action_direct_jump">直接跳過去</string>

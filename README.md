@@ -6,7 +6,7 @@
 
   <p>
     <a href="https://github.com/walishcs/GPSer/releases/latest">
-      <img src="https://img.shields.io/badge/Release-26.12.5-1C1C1E?style=for-the-badge" alt="Release 26.12.5" />
+      <img src="https://img.shields.io/badge/Release-26.12.6-1C1C1E?style=for-the-badge" alt="Release 26.12.6" />
     </a>
     <img src="https://img.shields.io/badge/Android-10%2B%20(API%2029)-3A3A3C?style=for-the-badge&logo=android&logoColor=white" alt="Android 10+" />
     <img src="https://img.shields.io/badge/Material%203-1.5.0%20Expressive-6E6E73?style=for-the-badge" alt="Material 3 1.5.0 Expressive" />
@@ -148,7 +148,7 @@ Jetpack Compose + Material 3 1.5.0 (Expressive) + Full-Screen osmdroid
 ## 建置與開發
 
 - **Application ID**：`com.gpser`
-- **版本號規則**：`YY.MM.N`（年份後兩碼 `.` 月份 `.` 該月第 N 次 Release，例如 `26.12.5`）
+- **版本號規則**：`YY.MM.N`（年份後兩碼 `.` 月份 `.` 該月第 N 次 Release，例如 `26.12.6`）
 - **工具鏈**：Gradle `9.3.1` · AGP `9.1.1` · Kotlin `2.2.21` · Compose BOM `2026.12.00` · Material 3 `1.5.0`
 - **Android SDK**：`minSdk 29` · `targetSdk 35` · `compileSdk 37`
 

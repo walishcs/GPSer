@@ -649,7 +649,7 @@ class GpserViewModel(
 
         routePlanJob?.cancel()
         routePlanJob = viewModelScope.launch {
-            delay(250L)
+            delay(350L)
             _uiState.update { it.copy(pointToPointRouteState = PlannedRouteState.Loading, routeError = null) }
             val result = runCatching {
                 AppSessionMetrics.increaseSearchRequests()
