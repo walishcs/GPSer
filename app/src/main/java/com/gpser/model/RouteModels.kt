@@ -6,6 +6,7 @@ enum class TravelMode {
     WALK,
     BIKE,
     CAR,
+    TURBO,
 }
 
 enum class RouteInputMode {
@@ -88,6 +89,16 @@ data class SpeedProfile(
                     maxPauseIntervalSeconds = 240,
                     minPauseDurationSeconds = 1,
                     maxPauseDurationSeconds = 4,
+                )
+
+                TravelMode.TURBO -> SpeedProfile(
+                    minSpeedMps = 36.0,
+                    maxSpeedMps = 47.0,
+                    avgSpeedMps = 41.67,
+                    minPauseIntervalSeconds = 180,
+                    maxPauseIntervalSeconds = 360,
+                    minPauseDurationSeconds = 0,
+                    maxPauseDurationSeconds = 1,
                 )
             }
         }

@@ -53,5 +53,49 @@ class MovementStateMachineRouteTest {
         controller.onServiceStopped()
         assertEquals(MovementState.Idle, controller.movementState.value)
     }
+
+    @Test
+    fun planningNewRoute_afterReachOrPause_clearsPreviousProgressAndResetsIdle() {
+        val controller = MockController()
+        val firstRoute = PlannedRoute(
+            id = "r1",
+            points = listOf(
+                RoutePoint(25.0330, 121.5640, 1_000L),
+                RoutePoint(25.0400, 121.5640, 2_000L),
+            ),
+            distanceMeters = 780.0,
+            durationSeconds = 500.0,
+            source = RouteSource.OSRM,
+            mode = TravelMode.WALK,
+        )
+        val secondRoute = PlannedRoute(
+            id = "r2",
+            points = listOf(
+                RoutePoint(25.0400, 121.5640, 3_000L),
+                RoutePoint(25.0500, 121.5640, 4_000L),
+            ),
+            distanceMeters = 1_100.0,
+            durationSeconds = 700.0,
+            source = RouteSource.OSRM,
+            mode = TravelMode.WALK,
+        )
+
+        controller.onMovementModeChanged(MovementMode.POINT_TO_POINT_NAV)
+        controller.onRouteSimulationStarted(
+            firstRoute,
+            MovementPoint(25.0330, 121.5640, 1_000L),
+            RouteProgress(0.0, 780.0, 500.0, 0.0),
+        )
+        controller.onRouteSimulationReachedDestination(
+            point = MovementPoint(25.0400, 121.5640, 2_000L),
+            progress = RouteProgress(780.0, 0.0, 0.0, 100.0),
+        )
+
+        // Planning a new route must clear stale progress so it starts from 0m
+        controller.onRoutePlanned(secondRoute)
+        assertEquals(null, controller.routeProgress.value)
+        assertEquals(MovementState.Idle, controller.movementState.value)
+        assertTrue(controller.movementTrace.value.isEmpty())
+    }
 }
 

@@ -295,7 +295,7 @@ class MockLocationService : Service() {
                 }
                 startRouteMovementLoop(
                     plannedRoute = plannedRoute,
-                    initialProgress = controller.routeProgress.value,
+                    initialProgress = if (startupPlan.resumingRoute) controller.routeProgress.value else null,
                 )
             }
 
@@ -425,7 +425,7 @@ class MockLocationService : Service() {
                     simulationEngine?.updateTarget(
                         target = nextTarget,
                         movementMode = MovementMode.RANDOM_WALK,
-                        environment = if (vector.travelMode == TravelMode.CAR) {
+                        environment = if (vector.travelMode == TravelMode.CAR || vector.travelMode == TravelMode.TURBO) {
                             EnvironmentProfile.MOVING_VEHICLE
                         } else {
                             EnvironmentProfile.OUTDOOR_OPEN
@@ -943,7 +943,8 @@ class MockLocationService : Service() {
         return when (this) {
             TravelMode.WALK,
             TravelMode.BIKE,
-            TravelMode.CAR -> MovementMode.POINT_TO_POINT_NAV
+            TravelMode.CAR,
+            TravelMode.TURBO -> MovementMode.POINT_TO_POINT_NAV
         }
     }
 

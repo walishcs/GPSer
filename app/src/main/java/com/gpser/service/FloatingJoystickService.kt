@@ -314,7 +314,8 @@ class FloatingJoystickService : Service() {
         return when (current) {
             TravelMode.WALK -> TravelMode.BIKE
             TravelMode.BIKE -> TravelMode.CAR
-            TravelMode.CAR -> TravelMode.WALK
+            TravelMode.CAR -> TravelMode.TURBO
+            TravelMode.TURBO -> TravelMode.WALK
         }
     }
 
@@ -323,6 +324,7 @@ class FloatingJoystickService : Service() {
             TravelMode.WALK -> "步行"
             TravelMode.BIKE -> "騎車"
             TravelMode.CAR -> "開車"
+            TravelMode.TURBO -> "極速"
         }
     }
 

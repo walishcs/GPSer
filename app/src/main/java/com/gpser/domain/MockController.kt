@@ -225,9 +225,23 @@ class MockController(
     }
 
     fun onRoutePlanned(route: PlannedRoute) {
+        val isNewRoute = _plannedRoute.value?.id != route.id
         _plannedRoute.value = route
         _travelMode.value = route.mode
         _routeError.value = null
+        if (isNewRoute) {
+            _routeProgress.value = null
+            _movementTrace.value = emptyList()
+            _movementCurrentSpeedMps.value = 0.0
+            _movementDistanceFromCenterMeters.value = 0.0
+            if (
+                _movementState.value == MovementState.Paused ||
+                _movementState.value == MovementState.ReachedDestination ||
+                _movementState.value == MovementState.ReachedBoundary
+            ) {
+                _movementState.value = MovementState.Idle
+            }
+        }
     }
 
     fun onRoutePlanningError(message: String) {

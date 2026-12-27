@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DirectionsCar
@@ -71,12 +72,11 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -1147,7 +1147,7 @@ private fun DestinationPreviewPanel(
         }
 
         if (uiState.isSimulationActive) {
-            TravelModeExpressiveRow(
+            TravelModeSpeedSlider(
                 selected = uiState.travelMode,
                 onSelect = onSetTravelMode,
             )
@@ -1358,7 +1358,7 @@ private fun CustomRouteBuilderPanel(
             }
         }
 
-        TravelModeExpressiveRow(
+        TravelModeSpeedSlider(
             selected = uiState.travelMode,
             onSelect = onSetTravelMode,
         )
@@ -1470,40 +1470,106 @@ private fun RandomWalkPanel(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun TravelModeExpressiveRow(
+private fun TravelModeSpeedSlider(
     selected: TravelMode,
     onSelect: (TravelMode) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        val options = listOf(
-            Triple(TravelMode.WALK, "步行", Icons.AutoMirrored.Rounded.DirectionsWalk),
-            Triple(TravelMode.BIKE, "騎車", Icons.AutoMirrored.Rounded.DirectionsBike),
-            Triple(TravelMode.CAR, "開車", Icons.Rounded.DirectionsCar),
+    val modes = remember {
+        listOf(
+            TravelMode.WALK,
+            TravelMode.BIKE,
+            TravelMode.CAR,
+            TravelMode.TURBO,
         )
-        options.forEach { (mode, label, icon) ->
-            ToggleButton(
-                checked = selected == mode,
-                onCheckedChange = { if (it) onSelect(mode) },
-                modifier = Modifier.weight(1f),
-                colors = ToggleButtonDefaults.colors(
-                    containerColor = GpserColors.SoftSurface,
-                    contentColor = GpserColors.InkBlack,
-                    checkedContainerColor = GpserColors.InkBlack,
-                    checkedContentColor = GpserColors.PureWhite,
-                ),
+    }
+    val selectedIndex = modes.indexOf(selected).coerceAtLeast(0)
+    val (modeLabel, modeSpeedText, modeIcon) = when (selected) {
+        TravelMode.WALK -> Triple("步行", "約 5 km/h", Icons.AutoMirrored.Rounded.DirectionsWalk)
+        TravelMode.BIKE -> Triple("騎車", "約 16 km/h", Icons.AutoMirrored.Rounded.DirectionsBike)
+        TravelMode.CAR -> Triple("開車", "約 43 km/h", Icons.Rounded.DirectionsCar)
+        TravelMode.TURBO -> Triple("極速", "約 150 km/h", Icons.Rounded.Bolt)
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(
-                    imageVector = icon,
+                    imageVector = modeIcon,
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp),
+                    tint = GpserColors.InkBlack,
+                    modifier = Modifier.size(18.dp),
                 )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(label, style = MaterialTheme.typography.labelMedium)
+                Text(
+                    text = modeLabel,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = GpserColors.InkBlack,
+                )
+            }
+            Surface(
+                shape = CircleShape,
+                color = GpserColors.SoftSurface,
+            ) {
+                Text(
+                    text = modeSpeedText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = GpserColors.Graphite,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+        }
+
+        Slider(
+            value = selectedIndex.toFloat(),
+            onValueChange = { raw ->
+                val nextIdx = kotlin.math.round(raw).toInt().coerceIn(0, modes.lastIndex)
+                val nextMode = modes[nextIdx]
+                if (nextMode != selected) {
+                    onSelect(nextMode)
+                }
+            },
+            valueRange = 0f..3f,
+            steps = 2,
+            colors = SliderDefaults.colors(
+                thumbColor = GpserColors.InkBlack,
+                activeTrackColor = GpserColors.InkBlack,
+                inactiveTrackColor = GpserColors.DividerGray,
+                activeTickColor = GpserColors.PureWhite.copy(alpha = 0.7f),
+                inactiveTickColor = GpserColors.BorderGray,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("travel_mode_slider"),
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            val labels = listOf("步行", "騎車", "開車", "極速")
+            labels.forEachIndexed { idx, label ->
+                val isSelected = idx == selectedIndex
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (isSelected) GpserColors.InkBlack else GpserColors.TertiaryGray,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onSelect(modes[idx]) }
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
             }
         }
     }
@@ -1754,6 +1820,9 @@ private fun formatReadableDistance(meters: Double): String {
 }
 
 private fun formatReadableMinutes(seconds: Double): String {
+    if (seconds < 60.0) {
+        return "${seconds.toInt().coerceAtLeast(1)} 秒"
+    }
     val mins = (seconds / 60.0).coerceAtLeast(1.0)
     return if (mins >= 60.0) {
         val h = (mins / 60.0).toInt()

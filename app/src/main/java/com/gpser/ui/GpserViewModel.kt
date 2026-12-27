@@ -11,6 +11,7 @@ import com.gpser.data.toPlannedRoute
 import com.gpser.domain.CustomRouteBuilder
 import com.gpser.domain.MockController
 import com.gpser.domain.routing.RoutePlanner
+import com.gpser.location.distanceMeters
 import com.gpser.model.FavoriteLocation
 import com.gpser.model.MapCameraSnapshot
 import com.gpser.model.MockState
@@ -395,8 +396,16 @@ class GpserViewModel(
             return
         }
         val existingReady = state.pointToPointRouteState as? PlannedRouteState.Ready
-        if (existingReady != null) {
-            launchPlannedNavigation(existingReady.route, onReady)
+        val existingStart = existingReady?.route?.points?.firstOrNull()
+        val canReuseExisting = existingReady != null && existingStart != null &&
+            distanceMeters(
+                existingStart.lat,
+                existingStart.lng,
+                state.currentPosition.latitude,
+                state.currentPosition.longitude,
+            ) <= 50.0
+        if (canReuseExisting) {
+            launchPlannedNavigation(existingReady!!.route, onReady)
             return
         }
         viewModelScope.launch {
