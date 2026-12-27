@@ -1,12 +1,19 @@
 package com.gpser.ui.haptics
 
+import android.content.Context
 import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /**
  * Semantic haptic feedback effects mapped to Android platform [HapticFeedbackConstants],
@@ -28,6 +35,23 @@ enum class GpserHapticEffect {
     GESTURE_END,
     LONG_PRESS,
     REJECT,
+}
+
+data class HyperTapVibrationSpec(
+    val durationMs: Long,
+    val amplitude: Int,
+)
+
+internal fun computeHyperTapVibrationSpec(
+    tapNumber: Int,
+    totalTaps: Int = 10,
+): HyperTapVibrationSpec {
+    val clampedTotal = totalTaps.coerceAtLeast(2)
+    val clampedTap = tapNumber.coerceIn(1, clampedTotal)
+    val progress = (clampedTap - 1).toFloat() / (clampedTotal - 1).toFloat()
+    val durationMs = (14f + progress * 34f).roundToLong()
+    val amplitude = (40f + progress * 215f).roundToInt().coerceIn(1, 255)
+    return HyperTapVibrationSpec(durationMs = durationMs, amplitude = amplitude)
 }
 
 internal fun resolveHapticFeedbackConstant(
@@ -117,6 +141,25 @@ fun View.performGpserHaptic(effect: GpserHapticEffect) {
     performHapticFeedback(resolveHapticFeedbackConstant(effect))
 }
 
+@Suppress("DEPRECATION")
+private fun resolveVibrator(context: Context): Vibrator? {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+    } else {
+        context.getSystemService(Vibrator::class.java)
+    }
+}
+
+private fun isSystemHapticEnabled(context: Context): Boolean {
+    return runCatching {
+        Settings.System.getInt(
+            context.contentResolver,
+            Settings.System.HAPTIC_FEEDBACK_ENABLED,
+            1,
+        ) != 0
+    }.getOrDefault(true)
+}
+
 @Stable
 class GpserHaptics(private val view: View) {
     fun buttonTap() = view.performGpserHaptic(GpserHapticEffect.BUTTON_TAP)
@@ -133,6 +176,77 @@ class GpserHaptics(private val view: View) {
     fun gestureEnd() = view.performGpserHaptic(GpserHapticEffect.GESTURE_END)
     fun longPress() = view.performGpserHaptic(GpserHapticEffect.LONG_PRESS)
     fun reject() = view.performGpserHaptic(GpserHapticEffect.REJECT)
+
+    /**
+     * Escalating pulse as the user taps on the max speed stop (steps 1..9).
+     */
+    fun hyperUnlockTap(tapNumber: Int, totalTaps: Int = 10) {
+        val context = view.context
+        if (!isSystemHapticEnabled(context)) return
+        val spec = computeHyperTapVibrationSpec(tapNumber = tapNumber, totalTaps = totalTaps)
+        val vibrator = resolveVibrator(context)
+        if (vibrator != null && vibrator.hasVibrator()) {
+            val amplitude = if (vibrator.hasAmplitudeControl()) {
+                spec.amplitude
+            } else {
+                VibrationEffect.DEFAULT_AMPLITUDE
+            }
+            val played = runCatching {
+                vibrator.vibrate(VibrationEffect.createOneShot(spec.durationMs, amplitude))
+                true
+            }.getOrDefault(false)
+            if (played) return
+        }
+        view.performGpserHaptic(GpserHapticEffect.SLIDER_STEP)
+    }
+
+    /**
+     * Longer multi-stage explosive vibration burst upon unlocking the hidden hyper-speed slider.
+     */
+    fun hyperUnlockExplosion() {
+        val context = view.context
+        if (!isSystemHapticEnabled(context)) return
+        val vibrator = resolveVibrator(context)
+        if (vibrator != null && vibrator.hasVibrator()) {
+            val played = runCatching {
+                val timings = longArrayOf(0L, 32L, 22L, 46L, 20L, 280L, 40L, 95L, 35L, 55L)
+                val effect = if (vibrator.hasAmplitudeControl()) {
+                    val amplitudes = intArrayOf(0, 150, 0, 210, 0, 255, 0, 180, 0, 95)
+                    VibrationEffect.createWaveform(timings, amplitudes, -1)
+                } else {
+                    VibrationEffect.createWaveform(timings, -1)
+                }
+                vibrator.vibrate(effect)
+                true
+            }.getOrDefault(false)
+            if (played) return
+        }
+        view.performGpserHaptic(GpserHapticEffect.LONG_PRESS)
+    }
+
+    /**
+     * Punchier detent when scrubbing across hyper-speed tiers (200..1000 km/h).
+     */
+    fun hyperSliderStep(tierIndex: Int) {
+        val context = view.context
+        if (!isSystemHapticEnabled(context)) return
+        val clamped = tierIndex.coerceIn(0, 4)
+        val vibrator = resolveVibrator(context)
+        if (vibrator != null && vibrator.hasVibrator()) {
+            val durationMs = 16L + clamped * 5L
+            val amplitude = if (vibrator.hasAmplitudeControl()) {
+                (110 + clamped * 36).coerceIn(1, 255)
+            } else {
+                VibrationEffect.DEFAULT_AMPLITUDE
+            }
+            val played = runCatching {
+                vibrator.vibrate(VibrationEffect.createOneShot(durationMs, amplitude))
+                true
+            }.getOrDefault(false)
+            if (played) return
+        }
+        view.performGpserHaptic(GpserHapticEffect.SLIDER_STEP)
+    }
 }
 
 @Composable

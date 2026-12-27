@@ -6,7 +6,7 @@
 
   <p>
     <a href="https://github.com/walishcs/GPSer/releases/latest">
-      <img src="https://img.shields.io/badge/Release-26.12.4-1C1C1E?style=for-the-badge" alt="Release 26.12.4" />
+      <img src="https://img.shields.io/badge/Release-26.12.5-1C1C1E?style=for-the-badge" alt="Release 26.12.5" />
     </a>
     <img src="https://img.shields.io/badge/Android-10%2B%20(API%2029)-3A3A3C?style=for-the-badge&logo=android&logoColor=white" alt="Android 10+" />
     <img src="https://img.shields.io/badge/Material%203-1.5.0%20Expressive-6E6E73?style=for-the-badge" alt="Material 3 1.5.0 Expressive" />
@@ -74,7 +74,7 @@
 ## 核心特色
 
 - **自然連續移動**：每次點到點導航、自訂路線、隨機步行或搖桿移動結束後，系統會自動停在當下位置；下一次移動直接從該點出發，不跳回原起點。
-- **5 段速度滑桿與 Android Haptics 觸覺回饋**：直覺滑桿一鍵切換五段速度，依 Material Design Android Haptics 原則區分滑桿刻度（`SEGMENT_TICK`）、開關切換（`TOGGLE_ON` / `TOGGLE_OFF`）、一般按鈕（`CONTEXT_CLICK`）與主操作確認（`CONFIRM`），並遵循系統觸覺設定：
+- **5 段速度滑桿與 Android Haptics 觸覺回饋**：直覺滑桿一鍵切換五段速度，導航移動中途也能將底部卡片向上拉即時變速；並依 Material Design Android Haptics 原則區分滑桿刻度（`SEGMENT_TICK`）、開關切換（`TOGGLE_ON` / `TOGGLE_OFF`）、一般按鈕（`CONTEXT_CLICK`）與主操作確認（`CONFIRM`），完整遵守系統觸覺設定：
 
 | 檔位 | 平均時速 | 模擬範圍 | 適用情境 |
 | --- | :---: | :---: | --- |
@@ -83,6 +83,9 @@
 | **機車** | 約 `50 km/h` | `41 – 59 km/h` | 市區代步、中距離移動 |
 | **開車** | 約 `80 km/h` | `65 – 95 km/h` | 快速道路、跨區導航 |
 | **極速** | 約 `150 km/h` | `130 – 169 km/h` | 跨縣市快速長途移動 |
+
+> [!NOTE]
+> 傳聞當速度推到盡頭仍不肯鬆手時，滑桿深處似乎還藏著突破常規上限的隱藏領域……
 
 - **滿版可縮放 OpenStreetMap 地圖**：Edge-to-Edge 全螢幕地圖，支援雙指縮放、拖曳、點擊選點與右側 `+` / `−` 快速縮放；地點搜尋支援地名（Nominatim / Photon）、直接輸入經緯度、`geo:` 分享連結匯入、最近搜尋紀錄與常用地點收藏。
 - **跨 App 懸浮搖桿**：在任何 App 上方透過 360° 類比搖桿即時移動，頂部按鈕可循環切換五段速度、自由拖曳位置或縮小成不擋畫面的迷你圓球，推桿、到達外框邊界與放開皆有對應觸覺回饋，放開即固定在當下位置。
@@ -145,7 +148,7 @@ Jetpack Compose + Material 3 1.5.0 (Expressive) + Full-Screen osmdroid
 ## 建置與開發
 
 - **Application ID**：`com.gpser`
-- **版本號規則**：`YY.MM.N`（年份後兩碼 `.` 月份 `.` 該月第 N 次 Release，例如 `26.12.4`）
+- **版本號規則**：`YY.MM.N`（年份後兩碼 `.` 月份 `.` 該月第 N 次 Release，例如 `26.12.5`）
 - **工具鏈**：Gradle `9.3.1` · AGP `9.1.1` · Kotlin `2.2.21` · Compose BOM `2026.12.00` · Material 3 `1.5.0`
 - **Android SDK**：`minSdk 29` · `targetSdk 35` · `compileSdk 37`
 

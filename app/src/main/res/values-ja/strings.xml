@@ -252,4 +252,14 @@
     <string name="label_walk_anchor">歩行停止点</string>
     <string name="label_arrived_location">到着地点</string>
     <string name="label_route_moving">ルート移動中</string>
+
+    <!-- Hyper-speed, pull-up speed control & exit confirmation -->
+    <string name="hyper_mode_title">オーバードライブ</string>
+    <string name="hyper_mode_exit">通常へ</string>
+    <string name="nav_pull_up_speed_hint">上に引いて速度を調整</string>
+    <string name="nav_pull_down_speed_hint">下に引いて閉じる</string>
+    <string name="dialog_exit_title">GPSer を終了しますか？</string>
+    <string name="dialog_exit_body_idle">GPSer を閉じて終了してもよろしいですか？</string>
+    <string name="dialog_exit_body_active">位置情報シミュレーションは実行中です。画面を閉じてもバックグラウンドで継続します。</string>
+    <string name="action_exit_app">終了</string>
 </resources>

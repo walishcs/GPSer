@@ -252,4 +252,14 @@
     <string name="label_walk_anchor">Titik Henti Jalan</string>
     <string name="label_arrived_location">Lokasi Tiba</string>
     <string name="label_route_moving">Bergerak di Rute</string>
+
+    <!-- Hyper-speed, pull-up speed control & exit confirmation -->
+    <string name="hyper_mode_title">OVERDRIVE</string>
+    <string name="hyper_mode_exit">Standar</string>
+    <string name="nav_pull_up_speed_hint">Tarik ke atas untuk ubah kecepatan</string>
+    <string name="nav_pull_down_speed_hint">Tarik ke bawah untuk tutup</string>
+    <string name="dialog_exit_title">Keluar dari GPSer?</string>
+    <string name="dialog_exit_body_idle">Yakin ingin menutup dan keluar dari GPSer?</string>
+    <string name="dialog_exit_body_active">Simulasi lokasi masih aktif dan akan terus berjalan di latar belakang.</string>
+    <string name="action_exit_app">Keluar</string>
 </resources>

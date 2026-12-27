@@ -290,18 +290,46 @@ class GpserViewModel(
     }
 
     fun setTravelMode(mode: TravelMode) {
-        _uiState.update {
-            it.copy(
+        val prevState = _uiState.value
+        val sameRoutingProfile = prevState.travelMode.routingProfileKey() == mode.routingProfileKey()
+        _uiState.update { state ->
+            val updatedPreviewRoute = if (sameRoutingProfile && state.pointToPointRouteState is PlannedRouteState.Ready) {
+                PlannedRouteState.Ready(state.pointToPointRouteState.route.copy(mode = mode))
+            } else {
+                state.pointToPointRouteState
+            }
+            state.copy(
                 travelMode = mode,
-                customRouteDraft = it.customRouteDraft.copy(travelMode = mode),
+                pointToPointRouteState = updatedPreviewRoute,
+                customRouteDraft = state.customRouteDraft.copy(travelMode = mode),
             )
         }
         controller.onTravelModeChanged(mode)
         viewModelScope.launch {
             mapPreferencesStore.setDefaultTravelMode(mode)
         }
-        if (_uiState.value.selectedDestination != null && _uiState.value.isSimulationActive) {
+        if (
+            !prevState.isActivelyMovingOrPaused &&
+            prevState.selectedDestination != null &&
+            prevState.isSimulationActive &&
+            !sameRoutingProfile
+        ) {
             planPointToPointFromCurrent()
+        }
+    }
+
+    private fun TravelMode.routingProfileKey(): String {
+        return when (this) {
+            TravelMode.WALK -> "foot"
+            TravelMode.BIKE -> "bike"
+            TravelMode.SCOOTER,
+            TravelMode.CAR,
+            TravelMode.TURBO,
+            TravelMode.HYPER_200,
+            TravelMode.HYPER_300,
+            TravelMode.HYPER_500,
+            TravelMode.HYPER_800,
+            TravelMode.HYPER_1000 -> "driving"
         }
     }
 

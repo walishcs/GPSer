@@ -15,21 +15,20 @@ class RouteSimulationEngineTest {
 
     @Test
     fun speeds_areWithinExpectedRanges_forAllTravelModes() {
-        val route = simpleRoute(distanceMeters = 600.0)
+        val route = simpleRoute(distanceMeters = 5_000.0)
         val engine = RouteSimulationEngine(random = Random(12))
-        val modes = listOf(
-            TravelMode.WALK,
-            TravelMode.BIKE,
-            TravelMode.SCOOTER,
-            TravelMode.CAR,
-            TravelMode.TURBO,
-        )
+        val modes = TravelMode.entries
         val bounds = mapOf(
             TravelMode.WALK to (1.3..2.0),
             TravelMode.BIKE to (4.5..6.7),
             TravelMode.SCOOTER to (11.5..16.5),
             TravelMode.CAR to (18.0..26.5),
             TravelMode.TURBO to (36.0..47.0),
+            TravelMode.HYPER_200 to (50.0..61.1),
+            TravelMode.HYPER_300 to (76.0..90.5),
+            TravelMode.HYPER_500 to (128.0..150.0),
+            TravelMode.HYPER_800 to (206.0..238.0),
+            TravelMode.HYPER_1000 to (260.0..296.0),
         )
 
         modes.forEach { mode ->
@@ -107,6 +106,24 @@ class RouteSimulationEngineTest {
         assertEquals(0.0, tick.speedMps, 0.0)
         assertNull(tick.bearingDegrees)
         assertEquals(0.0, tick.progress.remainingMeters, 0.0)
+    }
+
+    @Test
+    fun updateMode_midRoute_changesSpeedWithoutResettingProgress() {
+        val route = simpleRoute(distanceMeters = 2_000.0)
+        val session = RouteSimulationEngine(random = Random(31)).createSession(
+            route = route,
+            mode = TravelMode.WALK,
+            startTimeMs = 1_000L,
+        )
+
+        val walkTick = session.advance(2_000L)
+        assertTrue(walkTick.speedMps in 1.3..2.0)
+
+        session.updateMode(TravelMode.HYPER_1000)
+        val hyperTick = session.advance(3_000L)
+        assertTrue(hyperTick.speedMps in 260.0..296.0)
+        assertTrue(hyperTick.progress.traveledMeters > walkTick.progress.traveledMeters + 250.0)
     }
 
     private fun simpleRoute(distanceMeters: Double): PlannedRoute {

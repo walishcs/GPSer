@@ -14,8 +14,8 @@ android {
         applicationId = "com.gpser"
         minSdk = 29
         targetSdk = 35
-        versionCode = 261204
-        versionName = "26.12.4"
+        versionCode = 261205
+        versionName = "26.12.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

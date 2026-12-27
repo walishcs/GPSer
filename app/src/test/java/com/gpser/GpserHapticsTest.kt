@@ -3,8 +3,10 @@ package com.gpser
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import com.gpser.ui.haptics.GpserHapticEffect
+import com.gpser.ui.haptics.computeHyperTapVibrationSpec
 import com.gpser.ui.haptics.resolveHapticFeedbackConstant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GpserHapticsTest {
@@ -45,5 +47,15 @@ class GpserHapticsTest {
         assertEquals(HapticFeedbackConstants.VIRTUAL_KEY, resolveHapticFeedbackConstant(GpserHapticEffect.GESTURE_START, api))
         assertEquals(HapticFeedbackConstants.VIRTUAL_KEY_RELEASE, resolveHapticFeedbackConstant(GpserHapticEffect.GESTURE_END, api))
         assertEquals(HapticFeedbackConstants.LONG_PRESS, resolveHapticFeedbackConstant(GpserHapticEffect.REJECT, api))
+    }
+
+    @Test
+    fun hyperTapVibration_escalatesMonotonicallyAcrossTenTaps() {
+        val specs = (1..10).map { computeHyperTapVibrationSpec(tapNumber = it, totalTaps = 10) }
+        for (index in 1 until specs.size) {
+            assertTrue(specs[index].durationMs >= specs[index - 1].durationMs)
+            assertTrue(specs[index].amplitude > specs[index - 1].amplitude)
+        }
+        assertEquals(255, specs.last().amplitude)
     }
 }

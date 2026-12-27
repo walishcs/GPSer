@@ -1,12 +1,25 @@
 package com.gpser.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +54,8 @@ import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Gamepad
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Navigation
@@ -82,7 +97,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -90,9 +108,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -167,6 +191,19 @@ fun GpserMapScreen(
     var showFavoritesSheet by remember { mutableStateOf(false) }
     var showSavedRoutesSheet by remember { mutableStateOf(false) }
     var favoriteDialogTarget by remember { mutableStateOf<TargetLocation?>(null) }
+
+    // Unwind in-screen map overlays/tools before letting MainActivity show exit confirmation
+    val hasInScreenBackTarget = uiState.searchExpanded ||
+        uiState.selectedDestination != null ||
+        uiState.activeTool != MapToolMode.NAVIGATION
+    BackHandler(enabled = hasInScreenBackTarget) {
+        haptics.buttonTap()
+        when {
+            uiState.searchExpanded -> onSearchExpandedChanged(false)
+            uiState.selectedDestination != null -> onClearDestination()
+            uiState.activeTool != MapToolMode.NAVIGATION -> onSelectToolMode(MapToolMode.NAVIGATION)
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Layer 0: Full-bleed interactive zoomable OpenStreetMap
@@ -375,6 +412,7 @@ fun GpserMapScreen(
                     BottomPanelMode.ACTIVE_MOVING -> {
                         ActiveMovementPanel(
                             uiState = uiState,
+                            onSetTravelMode = onSetTravelMode,
                             onPause = onPauseMovement,
                             onResume = onResumeMovement,
                             onStopAndFix = onStopMovementAndFix,
@@ -1362,12 +1400,22 @@ private fun DestinationPreviewPanel(
 @Composable
 private fun ActiveMovementPanel(
     uiState: GpserUiState,
+    onSetTravelMode: (TravelMode) -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onStopAndFix: () -> Unit,
 ) {
     val haptics = rememberGpserHaptics()
     val isPaused = uiState.appState == MockState.Paused || uiState.movementState == MovementState.Paused
+    val supportsLiveSpeedChange = uiState.movementMode == MovementMode.POINT_TO_POINT_NAV ||
+        uiState.movementMode == MovementMode.CUSTOM_ROUTE
+    var speedPanelExpanded by remember(uiState.movementMode) { mutableStateOf(false) }
+
+    BackHandler(enabled = speedPanelExpanded) {
+        haptics.toggle(false)
+        speedPanelExpanded = false
+    }
+
     val modeTitle = stringResource(
         when (uiState.movementMode) {
             MovementMode.POINT_TO_POINT_NAV -> R.string.movement_navigating
@@ -1380,9 +1428,84 @@ private fun ActiveMovementPanel(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .let { base ->
+                if (!supportsLiveSpeedChange) {
+                    base
+                } else {
+                    base.pointerInput(Unit) {
+                        var cumulativeDragY = 0f
+                        detectVerticalDragGestures(
+                            onDragStart = { cumulativeDragY = 0f },
+                            onVerticalDrag = { _, dragAmount ->
+                                cumulativeDragY += dragAmount
+                                if (cumulativeDragY < -44f && !speedPanelExpanded) {
+                                    speedPanelExpanded = true
+                                    cumulativeDragY = 0f
+                                    haptics.toggle(true)
+                                } else if (cumulativeDragY > 44f && speedPanelExpanded) {
+                                    speedPanelExpanded = false
+                                    cumulativeDragY = 0f
+                                    haptics.toggle(false)
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        if (supportsLiveSpeedChange) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable {
+                        val next = !speedPanelExpanded
+                        speedPanelExpanded = next
+                        haptics.toggle(next)
+                    }
+                    .padding(top = 2.dp, bottom = 4.dp)
+                    .testTag("nav_speed_drag_bar"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(38.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(GpserColors.BorderGray),
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Icon(
+                        imageVector = if (speedPanelExpanded) {
+                            Icons.Rounded.KeyboardArrowDown
+                        } else {
+                            Icons.Rounded.KeyboardArrowUp
+                        },
+                        contentDescription = null,
+                        tint = GpserColors.TertiaryGray,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        text = stringResource(
+                            if (speedPanelExpanded) {
+                                R.string.nav_pull_down_speed_hint
+                            } else {
+                                R.string.nav_pull_up_speed_hint
+                            },
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = GpserColors.TertiaryGray,
+                    )
+                }
+            }
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -1411,13 +1534,30 @@ private fun ActiveMovementPanel(
             }
             Surface(
                 shape = CircleShape,
-                color = GpserColors.SoftSurface,
+                color = if (uiState.travelMode.isHyper) GpserColors.InkBlack else GpserColors.SoftSurface,
             ) {
                 Text(
                     text = "%.1f km/h".format(uiState.currentSpeedMps * 3.6),
                     style = MaterialTheme.typography.labelMedium,
+                    color = if (uiState.travelMode.isHyper) GpserColors.PureWhite else GpserColors.InkBlack,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                 )
+            }
+        }
+
+        if (supportsLiveSpeedChange) {
+            AnimatedVisibility(
+                visible = speedPanelExpanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    HorizontalDivider(color = GpserColors.DividerGray)
+                    TravelModeSpeedSlider(
+                        selected = uiState.travelMode,
+                        onSelect = onSetTravelMode,
+                    )
+                }
             }
         }
 
@@ -1701,26 +1841,72 @@ private fun TravelModeSpeedSlider(
     selected: TravelMode,
     onSelect: (TravelMode) -> Unit,
 ) {
-    val haptics = rememberGpserHaptics()
-    val modes = remember {
-        listOf(
-            TravelMode.WALK,
-            TravelMode.BIKE,
-            TravelMode.SCOOTER,
-            TravelMode.CAR,
-            TravelMode.TURBO,
-        )
+    AnimatedContent(
+        targetState = selected.isHyper,
+        label = "speed_slider_tier_mode",
+    ) { isHyper ->
+        if (isHyper) {
+            HyperSpeedSliderCard(
+                selected = selected,
+                onSelect = onSelect,
+                onExitHyper = { onSelect(TravelMode.TURBO) },
+            )
+        } else {
+            StandardSpeedSlider(
+                selected = selected,
+                onSelect = onSelect,
+                onUnlockHyper = { onSelect(TravelMode.HYPER_200) },
+            )
+        }
     }
+}
+
+@Composable
+private fun StandardSpeedSlider(
+    selected: TravelMode,
+    onSelect: (TravelMode) -> Unit,
+    onUnlockHyper: () -> Unit,
+) {
+    val haptics = rememberGpserHaptics()
+    val modes = remember { TravelMode.standardModes }
     val selectedIndex = modes.indexOf(selected).coerceAtLeast(0)
+    var turboTapCount by remember { mutableIntStateOf(0) }
+    var lastTurboTapAtMs by remember { mutableLongStateOf(0L) }
+
+    LaunchedEffect(selected) {
+        if (selected != TravelMode.TURBO) {
+            turboTapCount = 0
+        }
+    }
+
+    fun registerTurboTap() {
+        if (selected != TravelMode.TURBO) return
+        val now = System.currentTimeMillis()
+        if (now - lastTurboTapAtMs > 2_000L) {
+            turboTapCount = 0
+        }
+        lastTurboTapAtMs = now
+        val nextCount = turboTapCount + 1
+        if (nextCount >= 10) {
+            turboTapCount = 0
+            haptics.hyperUnlockExplosion()
+            onUnlockHyper()
+        } else {
+            turboTapCount = nextCount
+            haptics.hyperUnlockTap(tapNumber = nextCount, totalTaps = 10)
+        }
+    }
+
     val (modeLabelRes, speedKmh, modeIcon) = when (selected) {
         TravelMode.WALK -> Triple(R.string.mode_walk, 6, Icons.AutoMirrored.Rounded.DirectionsWalk)
         TravelMode.BIKE -> Triple(R.string.mode_bike, 20, Icons.AutoMirrored.Rounded.DirectionsBike)
         TravelMode.SCOOTER -> Triple(R.string.mode_scooter, 50, Icons.Rounded.TwoWheeler)
         TravelMode.CAR -> Triple(R.string.mode_car, 80, Icons.Rounded.DirectionsCar)
-        TravelMode.TURBO -> Triple(R.string.mode_turbo, 150, Icons.Rounded.Bolt)
+        else -> Triple(R.string.mode_turbo, 150, Icons.Rounded.Bolt)
     }
     val modeLabel = stringResource(modeLabelRes)
     val modeSpeedText = stringResource(R.string.speed_approx_kmh, speedKmh)
+    val chargeRatio = (turboTapCount / 10f).coerceIn(0f, 1f)
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1739,7 +1925,13 @@ private fun TravelModeSpeedSlider(
                     imageVector = modeIcon,
                     contentDescription = null,
                     tint = GpserColors.InkBlack,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier
+                        .size(18.dp)
+                        .graphicsLayer {
+                            val scale = 1f + chargeRatio * 0.22f
+                            scaleX = scale
+                            scaleY = scale
+                        },
                 )
                 Text(
                     text = modeLabel,
@@ -1750,40 +1942,73 @@ private fun TravelModeSpeedSlider(
             }
             Surface(
                 shape = CircleShape,
-                color = GpserColors.SoftSurface,
+                color = if (turboTapCount > 0) {
+                    GpserColors.InkBlack.copy(alpha = 0.08f + chargeRatio * 0.85f)
+                } else {
+                    GpserColors.SoftSurface
+                },
             ) {
                 Text(
                     text = modeSpeedText,
                     style = MaterialTheme.typography.labelSmall,
-                    color = GpserColors.Graphite,
+                    color = if (turboTapCount >= 6) GpserColors.PureWhite else GpserColors.Graphite,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                 )
             }
         }
 
-        Slider(
-            value = selectedIndex.toFloat(),
-            onValueChange = { raw ->
-                val nextIdx = raw.roundToInt().coerceIn(0, modes.lastIndex)
-                val nextMode = modes[nextIdx]
-                if (nextMode != selected) {
-                    haptics.sliderStep()
-                    onSelect(nextMode)
-                }
-            },
-            valueRange = 0f..4f,
-            steps = 3,
-            colors = SliderDefaults.colors(
-                thumbColor = GpserColors.InkBlack,
-                activeTrackColor = GpserColors.InkBlack,
-                inactiveTrackColor = GpserColors.DividerGray,
-                activeTickColor = GpserColors.PureWhite.copy(alpha = 0.7f),
-                inactiveTickColor = GpserColors.BorderGray,
-            ),
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag("travel_mode_slider"),
-        )
+                .pointerInput(selected) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(
+                            requireUnconsumed = false,
+                            pass = PointerEventPass.Initial,
+                        )
+                        val downPos = down.position
+                        val downTime = System.currentTimeMillis()
+                        var maxDrift = 0f
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            val drift = (change.position - downPos).getDistance()
+                            if (drift > maxDrift) maxDrift = drift
+                            if (!change.pressed) {
+                                val elapsed = System.currentTimeMillis() - downTime
+                                if (selected == TravelMode.TURBO && maxDrift < 30f && elapsed < 450L) {
+                                    registerTurboTap()
+                                }
+                                break
+                            }
+                        }
+                    }
+                },
+        ) {
+            Slider(
+                value = selectedIndex.toFloat(),
+                onValueChange = { raw ->
+                    val nextIdx = raw.roundToInt().coerceIn(0, modes.lastIndex)
+                    val nextMode = modes[nextIdx]
+                    if (nextMode != selected) {
+                        haptics.sliderStep()
+                        onSelect(nextMode)
+                    }
+                },
+                valueRange = 0f..4f,
+                steps = 3,
+                colors = SliderDefaults.colors(
+                    thumbColor = GpserColors.InkBlack,
+                    activeTrackColor = GpserColors.InkBlack,
+                    inactiveTrackColor = GpserColors.DividerGray,
+                    activeTickColor = GpserColors.PureWhite.copy(alpha = 0.7f),
+                    inactiveTickColor = GpserColors.BorderGray,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("travel_mode_slider"),
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1811,12 +2036,234 @@ private fun TravelModeSpeedSlider(
                             if (modes[idx] != selected) {
                                 haptics.sliderStep()
                                 onSelect(modes[idx])
+                            } else if (modes[idx] == TravelMode.TURBO) {
+                                registerTurboTap()
                             } else {
                                 haptics.buttonTap()
                             }
                         }
                         .padding(horizontal = 4.dp, vertical = 2.dp),
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HyperSpeedSliderCard(
+    selected: TravelMode,
+    onSelect: (TravelMode) -> Unit,
+    onExitHyper: () -> Unit,
+) {
+    val haptics = rememberGpserHaptics()
+    val hyperModes = remember { TravelMode.hyperModes }
+    val selectedIndex = hyperModes.indexOf(selected).coerceAtLeast(0)
+    val intensity = (selectedIndex + 1) / hyperModes.size.toFloat()
+
+    // Kinetic warp streak animation scaled by current hyper tier (200 -> 1000 km/h)
+    val warpDurationMs = remember(selectedIndex) {
+        when (selectedIndex) {
+            0 -> 1300
+            1 -> 950
+            2 -> 680
+            3 -> 460
+            else -> 320
+        }
+    }
+    val infiniteTransition = rememberInfiniteTransition(label = "hyper_speed_warp")
+    val warpPhase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = warpDurationMs, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "warp_phase",
+    )
+    val pulseGlow by infiniteTransition.animateFloat(
+        initialValue = 0.55f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = (warpDurationMs * 1.1f).toInt(), easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "pulse_glow",
+    )
+    val microShake by infiniteTransition.animateFloat(
+        initialValue = -1f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 55, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "micro_shake",
+    )
+
+    val shakeAmplitudePx = if (selectedIndex >= 3) (selectedIndex - 2) * 1.1f else 0f
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                translationX = microShake * shakeAmplitudePx
+            }
+            .testTag("hyper_speed_card"),
+        shape = RoundedCornerShape(20.dp),
+        color = Color(0xFF141416),
+        border = BorderStroke(
+            width = 1.dp,
+            brush = Brush.horizontalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.14f),
+                    Color.White.copy(alpha = 0.35f + intensity * 0.45f * pulseGlow),
+                    Color.White.copy(alpha = 0.14f),
+                ),
+            ),
+        ),
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            // Animated high-speed horizontal wind/warp streaks
+            Canvas(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(RoundedCornerShape(20.dp)),
+            ) {
+                val streakCount = 6 + selectedIndex * 3
+                val w = size.width
+                val h = size.height
+                for (i in 0 until streakCount) {
+                    val laneY = ((i + 0.5f) / streakCount) * h
+                    val phaseOffset = (warpPhase + i * 0.27f) % 1f
+                    val length = w * (0.14f + intensity * 0.28f) * (0.65f + (i % 3) * 0.22f)
+                    val startX = (phaseOffset * (w + length)) - length
+                    val endX = startX + length
+                    val alpha = (0.06f + intensity * 0.16f) * (0.6f + (i % 2) * 0.4f)
+                    drawLine(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = alpha),
+                                Color.Transparent,
+                            ),
+                            startX = startX,
+                            endX = endX,
+                        ),
+                        start = Offset(startX, laneY),
+                        end = Offset(endX, laneY),
+                        strokeWidth = (1.2f + intensity * 1.5f),
+                        cap = StrokeCap.Round,
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Bolt,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.78f + 0.22f * pulseGlow),
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.hyper_mode_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.14f + intensity * 0.14f),
+                        ) {
+                            Text(
+                                text = "${selected.approxKmh} km/h",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                            )
+                        }
+                    }
+
+                    Surface(
+                        onClick = {
+                            haptics.toggle(false)
+                            onExitHyper()
+                        },
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.12f),
+                        modifier = Modifier.testTag("hyper_mode_exit"),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.hyper_mode_exit),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFFD1D1D6),
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+
+                Slider(
+                    value = selectedIndex.toFloat(),
+                    onValueChange = { raw ->
+                        val nextIdx = raw.roundToInt().coerceIn(0, hyperModes.lastIndex)
+                        val nextMode = hyperModes[nextIdx]
+                        if (nextMode != selected) {
+                            haptics.hyperSliderStep(nextIdx)
+                            onSelect(nextMode)
+                        }
+                    },
+                    valueRange = 0f..4f,
+                    steps = 3,
+                    colors = SliderDefaults.colors(
+                        thumbColor = Color.White,
+                        activeTrackColor = Color.White,
+                        inactiveTrackColor = Color.White.copy(alpha = 0.22f),
+                        activeTickColor = Color(0xFF141416),
+                        inactiveTickColor = Color.White.copy(alpha = 0.45f),
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("hyper_mode_slider"),
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    hyperModes.forEachIndexed { idx, mode ->
+                        val isSelected = idx == selectedIndex
+                        Text(
+                            text = "${mode.approxKmh}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isSelected) Color.White else Color(0xFF8E8E93),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable {
+                                    if (mode != selected) {
+                                        haptics.hyperSliderStep(idx)
+                                        onSelect(mode)
+                                    } else {
+                                        haptics.hyperSliderStep(idx)
+                                    }
+                                }
+                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                        )
+                    }
+                }
             }
         }
     }

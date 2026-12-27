@@ -6,7 +6,7 @@
 
   <p>
     <a href="https://github.com/walishcs/GPSer/releases/latest">
-      <img src="https://img.shields.io/badge/Release-26.12.4-1C1C1E?style=for-the-badge" alt="Release 26.12.4" />
+      <img src="https://img.shields.io/badge/Release-26.12.5-1C1C1E?style=for-the-badge" alt="Release 26.12.5" />
     </a>
     <img src="https://img.shields.io/badge/Android-10%2B%20(API%2029)-3A3A3C?style=for-the-badge&logo=android&logoColor=white" alt="Android 10+" />
     <img src="https://img.shields.io/badge/Material%203-1.5.0%20Expressive-6E6E73?style=for-the-badge" alt="Material 3 1.5.0 Expressive" />
@@ -74,7 +74,7 @@
 ## Key Features
 
 - **Natural Continuous Movement**: When point-to-point navigation, custom routes, random walk, or joystick movement ends, GPSer anchors the fixed location right where you stopped. Your next trip starts seamlessly from there without snapping back to the old origin.
-- **5-Tier Speed Slider & Material Android Haptics**: Switch between 5 speed tiers with discrete tactile detents (`SEGMENT_TICK`), toggle feedback (`TOGGLE_ON` / `TOGGLE_OFF`), crisp button taps (`CONTEXT_CLICK`), and confirmation haptics (`CONFIRM`), while strictly honoring system haptic settings:
+- **5-Tier Speed Slider & Material Android Haptics**: Switch between 5 speed tiers—even mid-navigation by pulling up the active route card—with discrete tactile detents (`SEGMENT_TICK`), toggle feedback (`TOGGLE_ON` / `TOGGLE_OFF`), crisp button taps (`CONTEXT_CLICK`), and confirmation haptics (`CONFIRM`), while strictly honoring system haptic settings:
 
 | Tier | Average Speed | Simulated Range | Best For |
 | --- | :---: | :---: | --- |
@@ -83,6 +83,9 @@
 | **Scooter** | ~`50 km/h` | `41 – 59 km/h` | City riding, mid-range travel |
 | **Car** | ~`80 km/h` | `65 – 95 km/h` | Expressways, cross-district trips |
 | **Turbo** | ~`150 km/h` | `130 – 169 km/h` | Fast long-distance intercity travel |
+
+> [!NOTE]
+> Rumor has it that refusing to settle at the far edge of the speed slider awakens something well beyond conventional limits…
 
 - **Full-Screen Zoomable OpenStreetMap**: Edge-to-edge map supporting pinch-to-zoom, panning, tap-to-pin, and right-side `+` / `−` zoom controls. Search supports place names (Nominatim / Photon), direct `lat, lng` coordinates, `geo:` share links, search history, and saved favorites.
 - **Cross-App Floating Joystick**: Overlay a 360° analog joystick on top of any app with 5-tier speed cycling, free repositioning, mini-puck collapse mode, tactile rim/release feedback, and automatic anchoring upon release.
@@ -145,7 +148,7 @@ Jetpack Compose + Material 3 1.5.0 (Expressive) + Full-Screen osmdroid
 ## Build & Development
 
 - **Application ID**: `com.gpser`
-- **Versioning**: `YY.MM.N` (2-digit year `.` month `.` Nth release of the month, e.g. `26.12.4`)
+- **Versioning**: `YY.MM.N` (2-digit year `.` month `.` Nth release of the month, e.g. `26.12.5`)
 - **Toolchain**: Gradle `9.3.1` · AGP `9.1.1` · Kotlin `2.2.21` · Compose BOM `2026.12.00` · Material 3 `1.5.0`
 - **Android SDK**: `minSdk 29` · `targetSdk 35` · `compileSdk 37`
 

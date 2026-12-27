@@ -179,7 +179,12 @@ private fun TravelMode.toOsrmProfile(): String {
         TravelMode.BIKE -> "bike"
         TravelMode.SCOOTER,
         TravelMode.CAR,
-        TravelMode.TURBO -> "driving"
+        TravelMode.TURBO,
+        TravelMode.HYPER_200,
+        TravelMode.HYPER_300,
+        TravelMode.HYPER_500,
+        TravelMode.HYPER_800,
+        TravelMode.HYPER_1000 -> "driving"
     }
 }
 

@@ -9,10 +9,19 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -20,7 +29,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gpser.data.FallbackPlaceSearchRemote
@@ -43,12 +56,15 @@ import com.gpser.ui.GpserMapScreen
 import com.gpser.ui.GpserViewModel
 import com.gpser.ui.GpserViewModelFactory
 import com.gpser.ui.OnboardingScreen
+import com.gpser.ui.haptics.rememberGpserHaptics
 import com.gpser.ui.theme.GPSerTheme
+import com.gpser.ui.theme.GpserColors
 import com.gpser.util.AppLanguage
 import com.gpser.util.AppLocaleManager
 import com.gpser.util.LocationDiagnosticsReader
 import com.gpser.util.MockEnvironmentChecker
 import com.gpser.util.SharedLocationParser
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -56,10 +72,18 @@ class MainActivity : ComponentActivity() {
 
     private val controller = MockControllerStore.instance
     private val sharedLocationRequest = MutableStateFlow<SharedLocationRequest?>(null)
+    private val windowFocusTick = MutableStateFlow(0L)
     private var sharedLocationRequestId = 0L
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            windowFocusTick.value += 1L
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,10 +95,13 @@ class MainActivity : ComponentActivity() {
         acceptSharedLocationIntent(intent)
 
         val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-        val hasCompletedOnboarding = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
+        val initialOnboardingDone = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
 
         setContent {
             val pendingSharedLocation by sharedLocationRequest.collectAsState()
+            val focusTick by windowFocusTick.collectAsState()
+            val lifecycleOwner = LocalLifecycleOwner.current
+            val haptics = rememberGpserHaptics()
 
             val mapPreferencesStore = remember { MapPreferencesStore(this@MainActivity) }
             val favoriteRepository = remember {
@@ -109,8 +136,10 @@ class MainActivity : ComponentActivity() {
             val uiState by gpserViewModel.uiState.collectAsState()
             val selectedLanguage = remember { AppLocaleManager.getSelectedLanguage(this@MainActivity) }
 
-            var showOnboarding by rememberSaveable { mutableStateOf(!hasCompletedOnboarding) }
+            var hasCompletedOnboarding by rememberSaveable { mutableStateOf(initialOnboardingDone) }
+            var showOnboarding by rememberSaveable { mutableStateOf(!initialOnboardingDone) }
             var activeScreen by rememberSaveable { mutableStateOf(AppScreen.MAP) }
+            var showExitConfirmDialog by remember { mutableStateOf(false) }
 
             var isMockAppSelected by remember { mutableStateOf(false) }
             var isSystemLocationEnabled by remember { mutableStateOf(false) }
@@ -244,8 +273,45 @@ class MainActivity : ComponentActivity() {
                 sharedLocationRequest.value = null
             }
 
-            LaunchedEffect(showOnboarding) {
+            LaunchedEffect(showOnboarding, focusTick) {
                 refreshEnvironmentStatus()
+            }
+
+            // Automatically re-check permissions & system status when returning from System Settings
+            DisposableEffect(lifecycleOwner, activeScreen, showOnboarding) {
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME) {
+                        refreshEnvironmentStatus()
+                        if (activeScreen == AppScreen.DIAGNOSTIC) {
+                            readDiagnosticsOnDemand()
+                        }
+                        lifecycleScope.launch {
+                            delay(300L)
+                            refreshEnvironmentStatus()
+                        }
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose {
+                    lifecycleOwner.lifecycle.removeObserver(observer)
+                }
+            }
+
+            // Back button navigation: navigate back to previous screen instead of exiting directly,
+            // and ask for confirmation when pressing back on the home screen.
+            BackHandler(enabled = !showExitConfirmDialog) {
+                haptics.buttonTap()
+                when {
+                    showOnboarding && hasCompletedOnboarding -> {
+                        showOnboarding = false
+                    }
+                    activeScreen == AppScreen.DIAGNOSTIC -> {
+                        activeScreen = AppScreen.MAP
+                    }
+                    else -> {
+                        showExitConfirmDialog = true
+                    }
+                }
             }
 
             GPSerTheme {
@@ -269,6 +335,7 @@ class MainActivity : ComponentActivity() {
                             if (missingLocationPermissions.isNotEmpty()) {
                                 permissionLauncher.launch(missingLocationPermissions.toTypedArray())
                             } else if (isSystemLocationEnabled && isMockAppSelected) {
+                                hasCompletedOnboarding = true
                                 showOnboarding = false
                                 prefs.edit().putBoolean(KEY_ONBOARDING_DONE, true).apply()
                             }
@@ -417,6 +484,61 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     }
+                }
+
+                if (showExitConfirmDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showExitConfirmDialog = false },
+                        containerColor = GpserColors.PureWhite,
+                        title = {
+                            Text(
+                                text = stringResource(R.string.dialog_exit_title),
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                        },
+                        text = {
+                            Text(
+                                text = stringResource(
+                                    if (uiState.isSimulationActive) {
+                                        R.string.dialog_exit_body_active
+                                    } else {
+                                        R.string.dialog_exit_body_idle
+                                    },
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = GpserColors.SecondaryGray,
+                            )
+                        },
+                        confirmButton = {
+                            Button(
+                                onClick = {
+                                    haptics.primaryConfirm()
+                                    showExitConfirmDialog = false
+                                    finish()
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = GpserColors.InkBlack,
+                                    contentColor = GpserColors.PureWhite,
+                                ),
+                                shape = CircleShape,
+                            ) {
+                                Text(stringResource(R.string.action_exit_app))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(
+                                onClick = {
+                                    haptics.buttonTap()
+                                    showExitConfirmDialog = false
+                                },
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.action_cancel),
+                                    color = GpserColors.SecondaryGray,
+                                )
+                            }
+                        },
+                    )
                 }
             }
         }

@@ -252,4 +252,14 @@
     <string name="label_walk_anchor">Hinto ng Lakad</string>
     <string name="label_arrived_location">Narating na Lokasyon</string>
     <string name="label_route_moving">Gumagalaw sa Ruta</string>
+
+    <!-- Hyper-speed, pull-up speed control & exit confirmation -->
+    <string name="hyper_mode_title">OVERDRIVE</string>
+    <string name="hyper_mode_exit">Karaniwan</string>
+    <string name="nav_pull_up_speed_hint">Hilahin pataas para magpalit ng bilis</string>
+    <string name="nav_pull_down_speed_hint">Hilahin pababa para itiklop</string>
+    <string name="dialog_exit_title">Lalabas na ba sa GPSer?</string>
+    <string name="dialog_exit_body_idle">Sigurado ka bang gusto mong isara ang GPSer?</string>
+    <string name="dialog_exit_body_active">Aktibo pa rin ang mock location at patuloy itong tatakbo sa background.</string>
+    <string name="action_exit_app">Lumabas</string>
 </resources>

@@ -39,7 +39,7 @@ class FloatingJoystickService : Service() {
     private var rootView: View? = null
     private var layoutParams: WindowManager.LayoutParams? = null
     private var collapsed = false
-    private var currentTravelMode = TravelMode.WALK
+    private var currentTravelMode = MockControllerStore.instance.travelMode.value
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
@@ -335,6 +335,11 @@ class FloatingJoystickService : Service() {
             TravelMode.SCOOTER -> TravelMode.CAR
             TravelMode.CAR -> TravelMode.TURBO
             TravelMode.TURBO -> TravelMode.WALK
+            TravelMode.HYPER_200 -> TravelMode.HYPER_300
+            TravelMode.HYPER_300 -> TravelMode.HYPER_500
+            TravelMode.HYPER_500 -> TravelMode.HYPER_800
+            TravelMode.HYPER_800 -> TravelMode.HYPER_1000
+            TravelMode.HYPER_1000 -> TravelMode.HYPER_200
         }
     }
 
@@ -346,6 +351,11 @@ class FloatingJoystickService : Service() {
             TravelMode.SCOOTER -> ctx.getString(R.string.mode_scooter)
             TravelMode.CAR -> ctx.getString(R.string.mode_car)
             TravelMode.TURBO -> ctx.getString(R.string.mode_turbo)
+            TravelMode.HYPER_200,
+            TravelMode.HYPER_300,
+            TravelMode.HYPER_500,
+            TravelMode.HYPER_800,
+            TravelMode.HYPER_1000 -> "${mode.approxKmh}"
         }
     }
 

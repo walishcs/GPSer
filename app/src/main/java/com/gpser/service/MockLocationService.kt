@@ -78,6 +78,9 @@ class MockLocationService : Service() {
 
     private var randomWalkJob: Job? = null
     private var routeMovementJob: Job? = null
+    private var travelModeObserverJob: Job? = null
+    @Volatile
+    private var activeRouteSession: RouteSimulationEngine.Session? = null
     private var joystickMovementJob: Job? = null
     private var injectionLoopJob: Job? = null
     private var restorationJob: Job? = null
@@ -125,6 +128,16 @@ class MockLocationService : Service() {
             onError = onInjectionError,
         )
         observeJoystickInput()
+        observeLiveTravelModeChanges()
+    }
+
+    private fun observeLiveTravelModeChanges() {
+        travelModeObserverJob?.cancel()
+        travelModeObserverJob = serviceScope.launch {
+            controller.travelMode.collectLatest { mode ->
+                activeRouteSession?.updateMode(mode)
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -450,7 +463,12 @@ class MockLocationService : Service() {
                         environment = when (vector.travelMode) {
                             TravelMode.SCOOTER,
                             TravelMode.CAR,
-                            TravelMode.TURBO -> EnvironmentProfile.MOVING_VEHICLE
+                            TravelMode.TURBO,
+                            TravelMode.HYPER_200,
+                            TravelMode.HYPER_300,
+                            TravelMode.HYPER_500,
+                            TravelMode.HYPER_800,
+                            TravelMode.HYPER_1000 -> EnvironmentProfile.MOVING_VEHICLE
 
                             TravelMode.WALK,
                             TravelMode.BIKE -> EnvironmentProfile.OUTDOOR_OPEN
@@ -576,12 +594,14 @@ class MockLocationService : Service() {
     ) {
         val now = System.currentTimeMillis()
         val startDistance = initialProgress?.traveledMeters ?: 0.0
+        val activeMode = controller.travelMode.value
         val session = routeSimulationEngine.createSession(
             route = plannedRoute,
-            mode = plannedRoute.mode,
+            mode = activeMode,
             startTimeMs = now,
             initialTraveledMeters = startDistance,
         )
+        activeRouteSession = session
         val startTick = session.currentProgress(now)
         val startPoint = startTick.point
         val startTarget = TargetLocation(
@@ -666,6 +686,7 @@ class MockLocationService : Service() {
     private fun stopRouteMovementLoop() {
         routeMovementJob?.cancel()
         routeMovementJob = null
+        activeRouteSession = null
     }
 
     private fun startInjectionLoop(mode: MovementMode) {
@@ -973,7 +994,12 @@ class MockLocationService : Service() {
             TravelMode.BIKE,
             TravelMode.SCOOTER,
             TravelMode.CAR,
-            TravelMode.TURBO -> MovementMode.POINT_TO_POINT_NAV
+            TravelMode.TURBO,
+            TravelMode.HYPER_200,
+            TravelMode.HYPER_300,
+            TravelMode.HYPER_500,
+            TravelMode.HYPER_800,
+            TravelMode.HYPER_1000 -> MovementMode.POINT_TO_POINT_NAV
         }
     }
 

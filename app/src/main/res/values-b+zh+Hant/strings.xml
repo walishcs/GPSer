@@ -252,4 +252,14 @@
     <string name="label_walk_anchor">步行停留點</string>
     <string name="label_arrived_location">已抵達位置</string>
     <string name="label_route_moving">路線移動中</string>
+
+    <!-- Hyper-speed, pull-up speed control & exit confirmation -->
+    <string name="hyper_mode_title">超限極速</string>
+    <string name="hyper_mode_exit">返回一般</string>
+    <string name="nav_pull_up_speed_hint">上拉調整移動速度</string>
+    <string name="nav_pull_down_speed_hint">下拉收合速度設定</string>
+    <string name="dialog_exit_title">確定要離開 GPSer？</string>
+    <string name="dialog_exit_body_idle">確定要關閉並離開 GPSer 嗎？</string>
+    <string name="dialog_exit_body_active">模擬定位仍在執行中，離開畫面後會繼續於背景運作。</string>
+    <string name="action_exit_app">離開</string>
 </resources>

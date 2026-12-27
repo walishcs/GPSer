@@ -8,6 +8,46 @@ enum class TravelMode {
     SCOOTER,
     CAR,
     TURBO,
+    HYPER_200,
+    HYPER_300,
+    HYPER_500,
+    HYPER_800,
+    HYPER_1000,
+    ;
+
+    val isHyper: Boolean
+        get() = when (this) {
+            HYPER_200,
+            HYPER_300,
+            HYPER_500,
+            HYPER_800,
+            HYPER_1000 -> true
+
+            WALK,
+            BIKE,
+            SCOOTER,
+            CAR,
+            TURBO -> false
+        }
+
+    val approxKmh: Int
+        get() = when (this) {
+            WALK -> 6
+            BIKE -> 20
+            SCOOTER -> 50
+            CAR -> 80
+            TURBO -> 150
+            HYPER_200 -> 200
+            HYPER_300 -> 300
+            HYPER_500 -> 500
+            HYPER_800 -> 800
+            HYPER_1000 -> 1000
+        }
+
+    companion object {
+        val standardModes: List<TravelMode> = listOf(WALK, BIKE, SCOOTER, CAR, TURBO)
+        val hyperModes: List<TravelMode> = listOf(HYPER_200, HYPER_300, HYPER_500, HYPER_800, HYPER_1000)
+    }
 }
 
 enum class RouteInputMode {
@@ -110,6 +150,56 @@ data class SpeedProfile(
                     maxPauseIntervalSeconds = 360,
                     minPauseDurationSeconds = 0,
                     maxPauseDurationSeconds = 1,
+                )
+
+                TravelMode.HYPER_200 -> SpeedProfile(
+                    minSpeedMps = 50.0,
+                    maxSpeedMps = 61.1,
+                    avgSpeedMps = 55.56,
+                    minPauseIntervalSeconds = 240,
+                    maxPauseIntervalSeconds = 480,
+                    minPauseDurationSeconds = 0,
+                    maxPauseDurationSeconds = 0,
+                )
+
+                TravelMode.HYPER_300 -> SpeedProfile(
+                    minSpeedMps = 76.0,
+                    maxSpeedMps = 90.5,
+                    avgSpeedMps = 83.33,
+                    minPauseIntervalSeconds = 240,
+                    maxPauseIntervalSeconds = 480,
+                    minPauseDurationSeconds = 0,
+                    maxPauseDurationSeconds = 0,
+                )
+
+                TravelMode.HYPER_500 -> SpeedProfile(
+                    minSpeedMps = 128.0,
+                    maxSpeedMps = 150.0,
+                    avgSpeedMps = 138.89,
+                    minPauseIntervalSeconds = 300,
+                    maxPauseIntervalSeconds = 600,
+                    minPauseDurationSeconds = 0,
+                    maxPauseDurationSeconds = 0,
+                )
+
+                TravelMode.HYPER_800 -> SpeedProfile(
+                    minSpeedMps = 206.0,
+                    maxSpeedMps = 238.0,
+                    avgSpeedMps = 222.22,
+                    minPauseIntervalSeconds = 300,
+                    maxPauseIntervalSeconds = 600,
+                    minPauseDurationSeconds = 0,
+                    maxPauseDurationSeconds = 0,
+                )
+
+                TravelMode.HYPER_1000 -> SpeedProfile(
+                    minSpeedMps = 260.0,
+                    maxSpeedMps = 296.0,
+                    avgSpeedMps = 277.78,
+                    minPauseIntervalSeconds = 300,
+                    maxPauseIntervalSeconds = 600,
+                    minPauseDurationSeconds = 0,
+                    maxPauseDurationSeconds = 0,
                 )
             }
         }

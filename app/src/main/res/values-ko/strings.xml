@@ -252,4 +252,14 @@
     <string name="label_walk_anchor">산책 정지 지점</string>
     <string name="label_arrived_location">도착 지점</string>
     <string name="label_route_moving">경로 이동 중</string>
+
+    <!-- Hyper-speed, pull-up speed control & exit confirmation -->
+    <string name="hyper_mode_title">오버드라이브</string>
+    <string name="hyper_mode_exit">일반 모드</string>
+    <string name="nav_pull_up_speed_hint">위로 올려 속도 조절</string>
+    <string name="nav_pull_down_speed_hint">아래로 내려 접기</string>
+    <string name="dialog_exit_title">GPSer를 종료할까요?</string>
+    <string name="dialog_exit_body_idle">GPSer를 닫고 종료하시겠습니까?</string>
+    <string name="dialog_exit_body_active">위치 시뮬레이션이 실행 중이며, 화면을 나가도 백그라운드에서 계속 동작합니다.</string>
+    <string name="action_exit_app">종료</string>
 </resources>

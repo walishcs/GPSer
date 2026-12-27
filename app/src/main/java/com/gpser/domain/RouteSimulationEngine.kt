@@ -20,7 +20,7 @@ class RouteSimulationEngine(
     ): Session {
         return Session(
             route = route,
-            profile = SpeedProfile.from(mode),
+            initialProfile = SpeedProfile.from(mode),
             random = random,
             startTimeMs = startTimeMs,
             initialTraveledMeters = initialTraveledMeters,
@@ -29,20 +29,30 @@ class RouteSimulationEngine(
 
     class Session internal constructor(
         private val route: PlannedRoute,
-        private val profile: SpeedProfile,
+        initialProfile: SpeedProfile,
         private val random: Random,
         startTimeMs: Long,
         initialTraveledMeters: Double,
     ) {
+        @Volatile
+        private var profile: SpeedProfile = initialProfile
         private val cumulativeDistances = route.points.toCumulativeDistances()
         private val totalDistance = cumulativeDistances.lastOrNull() ?: 0.0
         private var lastTickMs = startTimeMs
         private var traveledMeters = initialTraveledMeters.coerceIn(0.0, totalDistance)
         private var stopUntilMs = 0L
         private var nextStopTriggerMs = startTimeMs + random.nextInt(
-            profile.minPauseIntervalSeconds,
-            profile.maxPauseIntervalSeconds + 1,
+            initialProfile.minPauseIntervalSeconds,
+            initialProfile.maxPauseIntervalSeconds + 1,
         ) * 1_000L
+
+        fun updateMode(mode: TravelMode) {
+            val nextProfile = SpeedProfile.from(mode)
+            profile = nextProfile
+            if (nextProfile.maxPauseDurationSeconds == 0) {
+                stopUntilMs = 0L
+            }
+        }
 
         fun currentProgress(nowMs: Long): SimulationTick {
             val point = interpolatePoint(route.points, cumulativeDistances, traveledMeters)
@@ -103,25 +113,32 @@ class RouteSimulationEngine(
         }
 
         private fun computeSpeed(nowMs: Long): Double {
+            val activeProfile = profile
             if (nowMs < stopUntilMs) {
                 return 0.0
             }
             if (nowMs >= nextStopTriggerMs) {
-                val pauseSeconds = random.nextInt(
-                    profile.minPauseDurationSeconds,
-                    profile.maxPauseDurationSeconds + 1,
-                )
+                val pauseSeconds = if (activeProfile.maxPauseDurationSeconds <= 0) {
+                    0
+                } else {
+                    random.nextInt(
+                        activeProfile.minPauseDurationSeconds,
+                        activeProfile.maxPauseDurationSeconds + 1,
+                    )
+                }
                 stopUntilMs = nowMs + pauseSeconds * 1_000L
                 nextStopTriggerMs = stopUntilMs + random.nextInt(
-                    profile.minPauseIntervalSeconds,
-                    profile.maxPauseIntervalSeconds + 1,
+                    activeProfile.minPauseIntervalSeconds,
+                    activeProfile.maxPauseIntervalSeconds + 1,
                 ) * 1_000L
-                return 0.0
+                if (pauseSeconds > 0) {
+                    return 0.0
+                }
             }
 
-            val base = random.nextDouble(profile.minSpeedMps, profile.maxSpeedMps)
+            val base = random.nextDouble(activeProfile.minSpeedMps, activeProfile.maxSpeedMps)
             val jitter = random.nextDouble(-0.25, 0.25)
-            return (base + jitter).coerceIn(profile.minSpeedMps, profile.maxSpeedMps)
+            return (base + jitter).coerceIn(activeProfile.minSpeedMps, activeProfile.maxSpeedMps)
         }
     }
 }
