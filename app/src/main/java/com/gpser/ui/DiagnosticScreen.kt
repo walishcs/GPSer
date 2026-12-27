@@ -44,6 +44,7 @@ import com.gpser.model.MovementMode
 import com.gpser.model.RestorationState
 import com.gpser.model.toCopyableDiagnosticReport
 import com.gpser.model.toDiagnosticVerdict
+import com.gpser.ui.haptics.rememberGpserHaptics
 import com.gpser.ui.theme.GpserColors
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -57,6 +58,7 @@ fun DiagnosticScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val haptics = rememberGpserHaptics()
     val verdict = snapshot.toDiagnosticVerdict()
     val report = snapshot.toCopyableDiagnosticReport()
 
@@ -76,12 +78,22 @@ fun DiagnosticScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
+                IconButton(
+                    onClick = {
+                        haptics.buttonTap()
+                        onBack()
+                    },
+                ) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = GpserColors.InkBlack)
                 }
                 Text("定位診斷", style = MaterialTheme.typography.headlineSmall)
             }
-            IconButton(onClick = onRefresh) {
+            IconButton(
+                onClick = {
+                    haptics.buttonTap()
+                    onRefresh()
+                },
+            ) {
                 Icon(Icons.Rounded.Refresh, contentDescription = "重新整理", tint = GpserColors.InkBlack)
             }
         }
@@ -139,6 +151,7 @@ fun DiagnosticScreen(
         ) {
             OutlinedButton(
                 onClick = {
+                    haptics.primaryConfirm()
                     val clipboard = context.getSystemService(ClipboardManager::class.java)
                     clipboard?.setPrimaryClip(ClipData.newPlainText("GPSer 診斷報告", report))
                 },
@@ -149,7 +162,10 @@ fun DiagnosticScreen(
                 Text("複製報告")
             }
             Button(
-                onClick = onRefresh,
+                onClick = {
+                    haptics.buttonTap()
+                    onRefresh()
+                },
                 shape = CircleShape,
                 modifier = Modifier.weight(1f),
             ) {
@@ -172,9 +188,13 @@ private fun FixedPointSummaryCard(
         KeyValueLine("Network", readiness.network.message)
         KeyValueLine("Fused", readiness.fused.message)
         if (canRestabilize) {
+            val haptics = rememberGpserHaptics()
             Spacer(modifier = Modifier.height(4.dp))
             OutlinedButton(
-                onClick = onRestabilize,
+                onClick = {
+                    haptics.primaryConfirm()
+                    onRestabilize()
+                },
                 shape = CircleShape,
                 border = BorderStroke(1.dp, GpserColors.BorderGray),
                 modifier = Modifier.fillMaxWidth(),

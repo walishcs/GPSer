@@ -177,6 +177,7 @@ private fun TravelMode.toOsrmProfile(): String {
     return when (this) {
         TravelMode.WALK -> "foot"
         TravelMode.BIKE -> "bike"
+        TravelMode.SCOOTER,
         TravelMode.CAR,
         TravelMode.TURBO -> "driving"
     }

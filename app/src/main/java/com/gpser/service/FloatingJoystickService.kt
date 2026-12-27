@@ -22,6 +22,8 @@ import androidx.core.content.ContextCompat
 import com.gpser.domain.MockControllerStore
 import com.gpser.model.MockState
 import com.gpser.model.TravelMode
+import com.gpser.ui.haptics.GpserHapticEffect
+import com.gpser.ui.haptics.performGpserHaptic
 import com.gpser.util.MockEnvironmentChecker
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -140,6 +142,7 @@ class FloatingJoystickService : Service() {
             attachDragOrClickListener(
                 view = this,
                 onClick = {
+                    performGpserHaptic(GpserHapticEffect.BUTTON_TAP)
                     collapsed = false
                     rebuildOverlayView()
                 },
@@ -183,6 +186,7 @@ class FloatingJoystickService : Service() {
                 setColor(Color.parseColor("#1C1C1E"))
             }
             setOnClickListener {
+                performGpserHaptic(GpserHapticEffect.SLIDER_STEP)
                 currentTravelMode = nextTravelMode(currentTravelMode)
                 text = travelModeShortLabel(currentTravelMode)
                 JoystickInputBridge.updateTravelMode(currentTravelMode)
@@ -248,7 +252,10 @@ class FloatingJoystickService : Service() {
                 shape = GradientDrawable.OVAL
                 setColor(Color.parseColor("#F2F2F7"))
             }
-            setOnClickListener { onClick() }
+            setOnClickListener {
+                performGpserHaptic(GpserHapticEffect.BUTTON_TAP)
+                onClick()
+            }
         }
     }
 
@@ -313,7 +320,8 @@ class FloatingJoystickService : Service() {
     private fun nextTravelMode(current: TravelMode): TravelMode {
         return when (current) {
             TravelMode.WALK -> TravelMode.BIKE
-            TravelMode.BIKE -> TravelMode.CAR
+            TravelMode.BIKE -> TravelMode.SCOOTER
+            TravelMode.SCOOTER -> TravelMode.CAR
             TravelMode.CAR -> TravelMode.TURBO
             TravelMode.TURBO -> TravelMode.WALK
         }
@@ -322,7 +330,8 @@ class FloatingJoystickService : Service() {
     private fun travelModeShortLabel(mode: TravelMode): String {
         return when (mode) {
             TravelMode.WALK -> "步行"
-            TravelMode.BIKE -> "騎車"
+            TravelMode.BIKE -> "單車"
+            TravelMode.SCOOTER -> "機車"
             TravelMode.CAR -> "開車"
             TravelMode.TURBO -> "極速"
         }
@@ -359,6 +368,8 @@ private class JoystickPadView(
 
     private var knobOffsetX = 0f
     private var knobOffsetY = 0f
+    private var isEngaged = false
+    private var isAtRim = false
 
     private val trackFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#F2F2F7")
@@ -430,6 +441,15 @@ private class JoystickPadView(
                 // Convert screen coordinates (right=+x, down=+y) to geographic bearing (North=0°, East=90°)
                 val bearing = (Math.toDegrees(atan2(dx.toDouble(), -dy.toDouble())) + 360.0) % 360.0
                 val magnitude = (clamped / maxTravel).coerceIn(0f, 1f)
+                val nowEngaged = magnitude > JoystickVector.ACTIVE_THRESHOLD
+                val nowAtRim = magnitude >= 0.98f
+                if (nowEngaged && !isEngaged) {
+                    performGpserHaptic(GpserHapticEffect.GESTURE_START)
+                } else if (nowAtRim && !isAtRim) {
+                    performGpserHaptic(GpserHapticEffect.GESTURE_THRESHOLD)
+                }
+                isEngaged = nowEngaged
+                isAtRim = nowAtRim
                 onVectorChanged(bearing, magnitude)
                 invalidate()
                 return true
@@ -438,6 +458,11 @@ private class JoystickPadView(
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL,
             -> {
+                if (isEngaged) {
+                    performGpserHaptic(GpserHapticEffect.GESTURE_END)
+                }
+                isEngaged = false
+                isAtRim = false
                 knobOffsetX = 0f
                 knobOffsetY = 0f
                 onReleased()

@@ -425,10 +425,13 @@ class MockLocationService : Service() {
                     simulationEngine?.updateTarget(
                         target = nextTarget,
                         movementMode = MovementMode.RANDOM_WALK,
-                        environment = if (vector.travelMode == TravelMode.CAR || vector.travelMode == TravelMode.TURBO) {
-                            EnvironmentProfile.MOVING_VEHICLE
-                        } else {
-                            EnvironmentProfile.OUTDOOR_OPEN
+                        environment = when (vector.travelMode) {
+                            TravelMode.SCOOTER,
+                            TravelMode.CAR,
+                            TravelMode.TURBO -> EnvironmentProfile.MOVING_VEHICLE
+
+                            TravelMode.WALK,
+                            TravelMode.BIKE -> EnvironmentProfile.OUTDOOR_OPEN
                         },
                         speedMps = speedMps,
                         bearingDegrees = vector.bearingDegrees,
@@ -943,6 +946,7 @@ class MockLocationService : Service() {
         return when (this) {
             TravelMode.WALK,
             TravelMode.BIKE,
+            TravelMode.SCOOTER,
             TravelMode.CAR,
             TravelMode.TURBO -> MovementMode.POINT_TO_POINT_NAV
         }

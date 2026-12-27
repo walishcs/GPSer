@@ -17,11 +17,18 @@ class RouteSimulationEngineTest {
     fun speeds_areWithinExpectedRanges_forAllTravelModes() {
         val route = simpleRoute(distanceMeters = 600.0)
         val engine = RouteSimulationEngine(random = Random(12))
-        val modes = listOf(TravelMode.WALK, TravelMode.BIKE, TravelMode.CAR, TravelMode.TURBO)
+        val modes = listOf(
+            TravelMode.WALK,
+            TravelMode.BIKE,
+            TravelMode.SCOOTER,
+            TravelMode.CAR,
+            TravelMode.TURBO,
+        )
         val bounds = mapOf(
-            TravelMode.WALK to (1.0..1.8),
-            TravelMode.BIKE to (3.0..6.5),
-            TravelMode.CAR to (8.0..18.0),
+            TravelMode.WALK to (1.3..2.0),
+            TravelMode.BIKE to (4.5..6.7),
+            TravelMode.SCOOTER to (11.5..16.5),
+            TravelMode.CAR to (18.0..26.5),
             TravelMode.TURBO to (36.0..47.0),
         )
 

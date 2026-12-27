@@ -54,6 +54,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.TwoWheeler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -107,7 +108,9 @@ import com.gpser.model.SpeedProfile
 import com.gpser.model.TargetLocation
 import com.gpser.model.TravelMode
 import com.gpser.ui.components.FullScreenOsmMap
+import com.gpser.ui.haptics.rememberGpserHaptics
 import com.gpser.ui.theme.GpserColors
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -151,6 +154,7 @@ fun GpserMapScreen(
     onOpenSettings: () -> Unit,
     onOpenDiagnostics: () -> Unit,
 ) {
+    val haptics = rememberGpserHaptics()
     var showMenuSheet by remember { mutableStateOf(false) }
     var showFavoritesSheet by remember { mutableStateOf(false) }
     var showSavedRoutesSheet by remember { mutableStateOf(false) }
@@ -256,7 +260,10 @@ fun GpserMapScreen(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     IconButton(
-                        onClick = onZoomIn,
+                        onClick = {
+                            haptics.buttonTap()
+                            onZoomIn()
+                        },
                         modifier = Modifier
                             .size(40.dp)
                             .testTag("map_zoom_in"),
@@ -273,7 +280,10 @@ fun GpserMapScreen(
                         color = GpserColors.DividerGray,
                     )
                     IconButton(
-                        onClick = onZoomOut,
+                        onClick = {
+                            haptics.buttonTap()
+                            onZoomOut()
+                        },
                         modifier = Modifier
                             .size(40.dp)
                             .testTag("map_zoom_out"),
@@ -290,7 +300,10 @@ fun GpserMapScreen(
 
             // Floating Joystick Toggle FAB
             Surface(
-                onClick = onToggleJoystick,
+                onClick = {
+                    haptics.toggle(!uiState.joystickEnabled)
+                    onToggleJoystick()
+                },
                 shape = CircleShape,
                 color = if (uiState.joystickEnabled) GpserColors.InkBlack else GpserColors.PureWhite.copy(alpha = 0.96f),
                 shadowElevation = 4.dp,
@@ -311,7 +324,10 @@ fun GpserMapScreen(
 
             // Recenter on current simulated location
             Surface(
-                onClick = onCenterOnCurrent,
+                onClick = {
+                    haptics.buttonTap()
+                    onCenterOnCurrent()
+                },
                 shape = CircleShape,
                 color = GpserColors.PureWhite.copy(alpha = 0.96f),
                 shadowElevation = 4.dp,
@@ -457,7 +473,10 @@ fun GpserMapScreen(
             },
             confirmButton = {
                 Button(
-                    onClick = onConfirmDirectJump,
+                    onClick = {
+                        haptics.primaryConfirm()
+                        onConfirmDirectJump()
+                    },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = GpserColors.StatusError,
                         contentColor = GpserColors.PureWhite,
@@ -469,7 +488,12 @@ fun GpserMapScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismissDirectJump) {
+                TextButton(
+                    onClick = {
+                        haptics.buttonTap()
+                        onDismissDirectJump()
+                    },
+                ) {
                     Text("取消", color = GpserColors.SecondaryGray)
                 }
             },
@@ -495,6 +519,7 @@ fun GpserMapScreen(
             confirmButton = {
                 Button(
                     onClick = {
+                        haptics.primaryConfirm()
                         onAddFavorite(inputName, target)
                         favoriteDialogTarget = null
                     },
@@ -504,7 +529,12 @@ fun GpserMapScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { favoriteDialogTarget = null }) {
+                TextButton(
+                    onClick = {
+                        haptics.buttonTap()
+                        favoriteDialogTarget = null
+                    },
+                ) {
                     Text("取消", color = GpserColors.SecondaryGray)
                 }
             },
@@ -609,6 +639,7 @@ private fun FloatingSearchBar(
     onExpandedChanged: (Boolean) -> Unit,
     onOpenMenu: () -> Unit,
 ) {
+    val haptics = rememberGpserHaptics()
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -670,6 +701,7 @@ private fun FloatingSearchBar(
             if (query.isNotEmpty() || expanded) {
                 IconButton(
                     onClick = {
+                        haptics.buttonTap()
                         onQueryChanged("")
                         onExpandedChanged(false)
                     },
@@ -690,7 +722,10 @@ private fun FloatingSearchBar(
                     .size(38.dp)
                     .clip(CircleShape)
                     .background(GpserColors.SoftSurface)
-                    .clickable(onClick = onOpenMenu)
+                    .clickable {
+                        haptics.buttonTap()
+                        onOpenMenu()
+                    }
                     .testTag("nav_menu"),
                 contentAlignment = Alignment.Center,
             ) {
@@ -720,6 +755,7 @@ private fun SearchHistorySurface(
     onDelete: (RecentSelection) -> Unit,
     onClearAll: () -> Unit,
 ) {
+    val haptics = rememberGpserHaptics()
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
@@ -741,7 +777,10 @@ private fun SearchHistorySurface(
                     color = GpserColors.SecondaryGray,
                 )
                 TextButton(
-                    onClick = onClearAll,
+                    onClick = {
+                        haptics.buttonTap()
+                        onClearAll()
+                    },
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                 ) {
                     Text(
@@ -759,7 +798,10 @@ private fun SearchHistorySurface(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSelect(item) }
+                            .clickable {
+                                haptics.buttonTap()
+                                onSelect(item)
+                            }
                             .padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -785,7 +827,10 @@ private fun SearchHistorySurface(
                             )
                         }
                         IconButton(
-                            onClick = { onDelete(item) },
+                            onClick = {
+                                haptics.buttonTap()
+                                onDelete(item)
+                            },
                             modifier = Modifier.size(32.dp),
                         ) {
                             Icon(
@@ -814,6 +859,7 @@ private fun SearchResultsSurface(
     error: String?,
     onSelect: (PlaceSuggestion) -> Unit,
 ) {
+    val haptics = rememberGpserHaptics()
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
@@ -846,7 +892,10 @@ private fun SearchResultsSurface(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSelect(suggestion) }
+                        .clickable {
+                            haptics.buttonTap()
+                            onSelect(suggestion)
+                        }
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -893,6 +942,7 @@ private fun QuickModeChipRow(
     onOpenFavorites: () -> Unit,
     onSelectTool: (MapToolMode) -> Unit,
 ) {
+    val haptics = rememberGpserHaptics()
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(horizontal = 2.dp),
@@ -902,7 +952,10 @@ private fun QuickModeChipRow(
                 label = "常用地點",
                 icon = Icons.Rounded.StarOutline,
                 selected = false,
-                onClick = onOpenFavorites,
+                onClick = {
+                    haptics.buttonTap()
+                    onOpenFavorites()
+                },
             )
         }
         item {
@@ -911,11 +964,13 @@ private fun QuickModeChipRow(
                 icon = Icons.Rounded.Route,
                 selected = activeTool == MapToolMode.CUSTOM_ROUTE,
                 onClick = {
+                    val enabling = activeTool != MapToolMode.CUSTOM_ROUTE
+                    haptics.toggle(enabling)
                     onSelectTool(
-                        if (activeTool == MapToolMode.CUSTOM_ROUTE) {
-                            MapToolMode.NAVIGATION
-                        } else {
+                        if (enabling) {
                             MapToolMode.CUSTOM_ROUTE
+                        } else {
+                            MapToolMode.NAVIGATION
                         },
                     )
                 },
@@ -927,11 +982,13 @@ private fun QuickModeChipRow(
                 icon = Icons.Rounded.Explore,
                 selected = activeTool == MapToolMode.RANDOM_WALK,
                 onClick = {
+                    val enabling = activeTool != MapToolMode.RANDOM_WALK
+                    haptics.toggle(enabling)
                     onSelectTool(
-                        if (activeTool == MapToolMode.RANDOM_WALK) {
-                            MapToolMode.NAVIGATION
-                        } else {
+                        if (enabling) {
                             MapToolMode.RANDOM_WALK
+                        } else {
+                            MapToolMode.NAVIGATION
                         },
                     )
                 },
@@ -981,6 +1038,7 @@ private fun AnchorStatusPanel(
     onDisableSimulation: () -> Unit,
     onBookmarkCurrent: () -> Unit,
 ) {
+    val haptics = rememberGpserHaptics()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1012,7 +1070,10 @@ private fun AnchorStatusPanel(
                 )
             }
             IconButton(
-                onClick = onBookmarkCurrent,
+                onClick = {
+                    haptics.buttonTap()
+                    onBookmarkCurrent()
+                },
                 modifier = Modifier.size(36.dp),
             ) {
                 Icon(
@@ -1042,7 +1103,10 @@ private fun AnchorStatusPanel(
             Spacer(modifier = Modifier.width(8.dp))
             if (uiState.isSimulationActive) {
                 OutlinedButton(
-                    onClick = onDisableSimulation,
+                    onClick = {
+                        haptics.primaryConfirm()
+                        onDisableSimulation()
+                    },
                     shape = CircleShape,
                     border = BorderStroke(1.dp, GpserColors.BorderGray),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
@@ -1058,7 +1122,10 @@ private fun AnchorStatusPanel(
                 }
             } else {
                 Button(
-                    onClick = onStartFixedHere,
+                    onClick = {
+                        haptics.primaryConfirm()
+                        onStartFixedHere()
+                    },
                     shape = CircleShape,
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
                     modifier = Modifier.testTag("map_start"),
@@ -1082,6 +1149,7 @@ private fun DestinationPreviewPanel(
     onBookmark: () -> Unit,
     onClose: () -> Unit,
 ) {
+    val haptics = rememberGpserHaptics()
     val straightDistance = distanceMeters(
         uiState.currentPosition.latitude,
         uiState.currentPosition.longitude,
@@ -1128,7 +1196,13 @@ private fun DestinationPreviewPanel(
                     },
                 )
             }
-            IconButton(onClick = onBookmark, modifier = Modifier.size(36.dp)) {
+            IconButton(
+                onClick = {
+                    haptics.buttonTap()
+                    onBookmark()
+                },
+                modifier = Modifier.size(36.dp),
+            ) {
                 Icon(
                     imageVector = Icons.Rounded.StarOutline,
                     contentDescription = "收藏目標",
@@ -1136,7 +1210,13 @@ private fun DestinationPreviewPanel(
                     modifier = Modifier.size(20.dp),
                 )
             }
-            IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
+            IconButton(
+                onClick = {
+                    haptics.buttonTap()
+                    onClose()
+                },
+                modifier = Modifier.size(36.dp),
+            ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = "取消選點",
@@ -1157,7 +1237,10 @@ private fun DestinationPreviewPanel(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Button(
-                    onClick = onStartNavigation,
+                    onClick = {
+                        haptics.primaryConfirm()
+                        onStartNavigation()
+                    },
                     enabled = uiState.pointToPointRouteState !is PlannedRouteState.Loading,
                     shape = CircleShape,
                     modifier = Modifier
@@ -1178,7 +1261,10 @@ private fun DestinationPreviewPanel(
                     }
                 }
                 OutlinedButton(
-                    onClick = onRequestJump,
+                    onClick = {
+                        haptics.buttonTap()
+                        onRequestJump()
+                    },
                     shape = CircleShape,
                     border = BorderStroke(1.dp, GpserColors.BorderGray),
                     modifier = Modifier
@@ -1196,7 +1282,10 @@ private fun DestinationPreviewPanel(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Button(
-                    onClick = onStartInitialFixed,
+                    onClick = {
+                        haptics.primaryConfirm()
+                        onStartInitialFixed()
+                    },
                     shape = CircleShape,
                     modifier = Modifier
                         .weight(1.4f)
@@ -1206,7 +1295,10 @@ private fun DestinationPreviewPanel(
                     Text("設為起點並固定")
                 }
                 FilledTonalButton(
-                    onClick = onStartNavigation,
+                    onClick = {
+                        haptics.buttonTap()
+                        onStartNavigation()
+                    },
                     shape = CircleShape,
                     modifier = Modifier
                         .weight(1f)
@@ -1227,6 +1319,7 @@ private fun ActiveMovementPanel(
     onResume: () -> Unit,
     onStopAndFix: () -> Unit,
 ) {
+    val haptics = rememberGpserHaptics()
     val isPaused = uiState.appState == MockState.Paused || uiState.movementState == MovementState.Paused
     val modeTitle = when (uiState.movementMode) {
         MovementMode.POINT_TO_POINT_NAV -> "導航移動中"
@@ -1286,7 +1379,10 @@ private fun ActiveMovementPanel(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             FilledTonalButton(
-                onClick = if (isPaused) onResume else onPause,
+                onClick = {
+                    haptics.toggle(isPaused)
+                    if (isPaused) onResume() else onPause()
+                },
                 shape = CircleShape,
                 modifier = Modifier
                     .weight(1f)
@@ -1302,7 +1398,10 @@ private fun ActiveMovementPanel(
                 Text(if (isPaused) "繼續" else "暫停")
             }
             Button(
-                onClick = onStopAndFix,
+                onClick = {
+                    haptics.primaryConfirm()
+                    onStopAndFix()
+                },
                 shape = CircleShape,
                 modifier = Modifier
                     .weight(1.2f)
@@ -1333,6 +1432,7 @@ private fun CustomRouteBuilderPanel(
     onStart: () -> Unit,
     onClose: () -> Unit,
 ) {
+    val haptics = rememberGpserHaptics()
     val pointCount = uiState.customRouteDraft.points.size
     Column(
         modifier = Modifier
@@ -1353,7 +1453,13 @@ private fun CustomRouteBuilderPanel(
                     color = GpserColors.SecondaryGray,
                 )
             }
-            IconButton(onClick = onClose, modifier = Modifier.size(34.dp)) {
+            IconButton(
+                onClick = {
+                    haptics.buttonTap()
+                    onClose()
+                },
+                modifier = Modifier.size(34.dp),
+            ) {
                 Icon(Icons.Rounded.Close, contentDescription = "結束自訂路線", tint = GpserColors.SecondaryGray)
             }
         }
@@ -1373,17 +1479,28 @@ private fun CustomRouteBuilderPanel(
                 Spacer(modifier = Modifier.width(8.dp))
                 Switch(
                     checked = uiState.customRouteDraft.snapToRoad,
-                    onCheckedChange = onSetSnapToRoad,
+                    onCheckedChange = { checked ->
+                        haptics.toggle(checked)
+                        onSetSnapToRoad(checked)
+                    },
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (uiState.savedRoutes.isNotEmpty()) {
-                    TextButton(onClick = onOpenSavedRoutes) {
+                    TextButton(
+                        onClick = {
+                            haptics.buttonTap()
+                            onOpenSavedRoutes()
+                        },
+                    ) {
                         Text("已存路線")
                     }
                 }
                 FilledTonalIconButton(
-                    onClick = onUndo,
+                    onClick = {
+                        haptics.buttonTap()
+                        onUndo()
+                    },
                     enabled = pointCount > 1,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = GpserColors.SoftSurface,
@@ -1392,7 +1509,10 @@ private fun CustomRouteBuilderPanel(
                     Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = "復原一點", modifier = Modifier.size(18.dp))
                 }
                 FilledTonalIconButton(
-                    onClick = onClear,
+                    onClick = {
+                        haptics.buttonTap()
+                        onClear()
+                    },
                     enabled = pointCount > 1,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = GpserColors.SoftSurface,
@@ -1404,7 +1524,10 @@ private fun CustomRouteBuilderPanel(
         }
 
         Button(
-            onClick = onStart,
+            onClick = {
+                haptics.primaryConfirm()
+                onStart()
+            },
             enabled = pointCount >= 2 && uiState.customRouteState !is PlannedRouteState.Loading,
             shape = CircleShape,
             modifier = Modifier
@@ -1427,6 +1550,11 @@ private fun RandomWalkPanel(
     onStart: () -> Unit,
     onClose: () -> Unit,
 ) {
+    val haptics = rememberGpserHaptics()
+    val currentRadius = uiState.randomWalkConfig.radiusMeters.toFloat().coerceIn(50f, 1000f)
+    var lastRadiusStep by remember {
+        mutableStateOf(((currentRadius - 50f) / 50f).roundToInt())
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1446,20 +1574,43 @@ private fun RandomWalkPanel(
                     color = GpserColors.SecondaryGray,
                 )
             }
-            IconButton(onClick = onClose, modifier = Modifier.size(34.dp)) {
+            IconButton(
+                onClick = {
+                    haptics.buttonTap()
+                    onClose()
+                },
+                modifier = Modifier.size(34.dp),
+            ) {
                 Icon(Icons.Rounded.Close, contentDescription = "關閉", tint = GpserColors.SecondaryGray)
             }
         }
 
         Slider(
-            value = uiState.randomWalkConfig.radiusMeters.toFloat().coerceIn(50f, 1000f),
-            onValueChange = { onRadiusChanged(it.toDouble()) },
+            value = currentRadius,
+            onValueChange = { raw ->
+                val snappedStep = ((raw - 50f) / 50f).roundToInt().coerceIn(0, 19)
+                if (snappedStep != lastRadiusStep) {
+                    lastRadiusStep = snappedStep
+                    haptics.sliderFrequentStep()
+                }
+                onRadiusChanged((50 + snappedStep * 50).toDouble())
+            },
             valueRange = 50f..1000f,
             steps = 18,
+            colors = SliderDefaults.colors(
+                thumbColor = GpserColors.InkBlack,
+                activeTrackColor = GpserColors.InkBlack,
+                inactiveTrackColor = GpserColors.DividerGray,
+                activeTickColor = GpserColors.PureWhite.copy(alpha = 0.7f),
+                inactiveTickColor = GpserColors.BorderGray,
+            ),
         )
 
         Button(
-            onClick = onStart,
+            onClick = {
+                haptics.primaryConfirm()
+                onStart()
+            },
             shape = CircleShape,
             modifier = Modifier
                 .fillMaxWidth()
@@ -1475,19 +1626,22 @@ private fun TravelModeSpeedSlider(
     selected: TravelMode,
     onSelect: (TravelMode) -> Unit,
 ) {
+    val haptics = rememberGpserHaptics()
     val modes = remember {
         listOf(
             TravelMode.WALK,
             TravelMode.BIKE,
+            TravelMode.SCOOTER,
             TravelMode.CAR,
             TravelMode.TURBO,
         )
     }
     val selectedIndex = modes.indexOf(selected).coerceAtLeast(0)
     val (modeLabel, modeSpeedText, modeIcon) = when (selected) {
-        TravelMode.WALK -> Triple("步行", "約 5 km/h", Icons.AutoMirrored.Rounded.DirectionsWalk)
-        TravelMode.BIKE -> Triple("騎車", "約 16 km/h", Icons.AutoMirrored.Rounded.DirectionsBike)
-        TravelMode.CAR -> Triple("開車", "約 43 km/h", Icons.Rounded.DirectionsCar)
+        TravelMode.WALK -> Triple("步行", "約 6 km/h", Icons.AutoMirrored.Rounded.DirectionsWalk)
+        TravelMode.BIKE -> Triple("單車", "約 20 km/h", Icons.AutoMirrored.Rounded.DirectionsBike)
+        TravelMode.SCOOTER -> Triple("機車", "約 50 km/h", Icons.Rounded.TwoWheeler)
+        TravelMode.CAR -> Triple("開車", "約 80 km/h", Icons.Rounded.DirectionsCar)
         TravelMode.TURBO -> Triple("極速", "約 150 km/h", Icons.Rounded.Bolt)
     }
 
@@ -1533,14 +1687,15 @@ private fun TravelModeSpeedSlider(
         Slider(
             value = selectedIndex.toFloat(),
             onValueChange = { raw ->
-                val nextIdx = kotlin.math.round(raw).toInt().coerceIn(0, modes.lastIndex)
+                val nextIdx = raw.roundToInt().coerceIn(0, modes.lastIndex)
                 val nextMode = modes[nextIdx]
                 if (nextMode != selected) {
+                    haptics.sliderStep()
                     onSelect(nextMode)
                 }
             },
-            valueRange = 0f..3f,
-            steps = 2,
+            valueRange = 0f..4f,
+            steps = 3,
             colors = SliderDefaults.colors(
                 thumbColor = GpserColors.InkBlack,
                 activeTrackColor = GpserColors.InkBlack,
@@ -1557,7 +1712,7 @@ private fun TravelModeSpeedSlider(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            val labels = listOf("步行", "騎車", "開車", "極速")
+            val labels = listOf("步行", "單車", "機車", "開車", "極速")
             labels.forEachIndexed { idx, label ->
                 val isSelected = idx == selectedIndex
                 Text(
@@ -1567,8 +1722,15 @@ private fun TravelModeSpeedSlider(
                     color = if (isSelected) GpserColors.InkBlack else GpserColors.TertiaryGray,
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable { onSelect(modes[idx]) }
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                        .clickable {
+                            if (modes[idx] != selected) {
+                                haptics.sliderStep()
+                                onSelect(modes[idx])
+                            } else {
+                                haptics.buttonTap()
+                            }
+                        }
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
                 )
             }
         }
@@ -1583,6 +1745,7 @@ private fun ControlMenuSheetContent(
     onOpenSettings: () -> Unit,
     onOpenDiagnostics: () -> Unit,
 ) {
+    val haptics = rememberGpserHaptics()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1602,7 +1765,10 @@ private fun ControlMenuSheetContent(
             icon = Icons.Rounded.Gamepad,
             title = if (uiState.joystickEnabled) "關閉懸浮搖桿" else "開啟懸浮搖桿",
             subtitle = "在其他 App 上方即時操控移動方向",
-            onClick = onToggleJoystick,
+            onClick = {
+                haptics.toggle(!uiState.joystickEnabled)
+                onToggleJoystick()
+            },
         )
 
         if (uiState.isSimulationActive) {
@@ -1611,7 +1777,10 @@ private fun ControlMenuSheetContent(
                 title = "關閉模擬定位",
                 subtitle = "清除模擬通道並恢復系統真實 GPS",
                 tint = GpserColors.StatusError,
-                onClick = onDisableSimulation,
+                onClick = {
+                    haptics.primaryConfirm()
+                    onDisableSimulation()
+                },
             )
         }
 
@@ -1621,7 +1790,10 @@ private fun ControlMenuSheetContent(
             icon = Icons.Rounded.Settings,
             title = "權限與系統設定",
             subtitle = "模擬位置 App、定位權限、懸浮窗與省電設定",
-            onClick = onOpenSettings,
+            onClick = {
+                haptics.buttonTap()
+                onOpenSettings()
+            },
             testTag = "nav_onboarding",
         )
 
@@ -1629,7 +1801,10 @@ private fun ControlMenuSheetContent(
             icon = Icons.Rounded.Tune,
             title = "定位診斷",
             subtitle = "檢視 GPS / Network / Fused 通道狀態與報告",
-            onClick = onOpenDiagnostics,
+            onClick = {
+                haptics.buttonTap()
+                onOpenDiagnostics()
+            },
             testTag = "nav_diagnostic",
         )
 
@@ -1679,6 +1854,7 @@ private fun FavoritesSheetContent(
     onDelete: (FavoriteLocation) -> Unit,
     onSaveCurrent: () -> Unit,
 ) {
+    val haptics = rememberGpserHaptics()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1692,7 +1868,13 @@ private fun FavoritesSheetContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("常用地點", style = MaterialTheme.typography.titleLarge)
-            FilledTonalButton(onClick = onSaveCurrent, shape = CircleShape) {
+            FilledTonalButton(
+                onClick = {
+                    haptics.buttonTap()
+                    onSaveCurrent()
+                },
+                shape = CircleShape,
+            ) {
                 Text("收藏目前位置")
             }
         }
@@ -1714,7 +1896,10 @@ private fun FavoritesSheetContent(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
                             .background(GpserColors.SoftSurface)
-                            .clickable { onSelect(item) }
+                            .clickable {
+                                haptics.buttonTap()
+                                onSelect(item)
+                            }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1733,7 +1918,12 @@ private fun FavoritesSheetContent(
                                 color = GpserColors.SecondaryGray,
                             )
                         }
-                        IconButton(onClick = { onDelete(item) }) {
+                        IconButton(
+                            onClick = {
+                                haptics.buttonTap()
+                                onDelete(item)
+                            },
+                        ) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
                                 contentDescription = "刪除收藏",
@@ -1755,6 +1945,7 @@ private fun SavedRoutesSheetContent(
     onApply: (String) -> Unit,
     onDelete: (String) -> Unit,
 ) {
+    val haptics = rememberGpserHaptics()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1773,7 +1964,10 @@ private fun SavedRoutesSheetContent(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
                         .background(GpserColors.SoftSurface)
-                        .clickable { onApply(route.id) }
+                        .clickable {
+                            haptics.buttonTap()
+                            onApply(route.id)
+                        }
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1785,7 +1979,12 @@ private fun SavedRoutesSheetContent(
                             color = GpserColors.SecondaryGray,
                         )
                     }
-                    IconButton(onClick = { onDelete(route.id) }) {
+                    IconButton(
+                        onClick = {
+                            haptics.buttonTap()
+                            onDelete(route.id)
+                        },
+                    ) {
                         Icon(
                             imageVector = Icons.Rounded.DeleteOutline,
                             contentDescription = "刪除路線",

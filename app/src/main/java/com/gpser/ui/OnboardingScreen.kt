@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.gpser.ui.haptics.rememberGpserHaptics
 import com.gpser.ui.theme.GpserColors
 
 @Composable
@@ -55,6 +56,7 @@ fun OnboardingScreen(
     onRefreshStatus: () -> Unit,
     onContinue: () -> Unit,
 ) {
+    val haptics = rememberGpserHaptics()
     val locationPermissionsReady = missingLocationPermissions.isEmpty()
     val requiredReady = onboardingRequiredStepsReady(
         isMockAppSelected = isMockAppSelected,
@@ -72,7 +74,10 @@ fun OnboardingScreen(
                     .navigationBarsPadding(),
             ) {
                 Button(
-                    onClick = onContinue,
+                    onClick = {
+                        haptics.primaryConfirm()
+                        onContinue()
+                    },
                     enabled = !locationPermissionsReady || requiredReady,
                     shape = CircleShape,
                     modifier = Modifier
@@ -110,7 +115,12 @@ fun OnboardingScreen(
                     color = GpserColors.SecondaryGray,
                 )
             }
-            IconButton(onClick = onRefreshStatus) {
+            IconButton(
+                onClick = {
+                    haptics.buttonTap()
+                    onRefreshStatus()
+                },
+            ) {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
                     contentDescription = "重新檢查",
@@ -261,9 +271,13 @@ private fun SetupItemCard(
                 color = GpserColors.SecondaryGray,
             )
             if (!ready) {
+                val itemHaptics = rememberGpserHaptics()
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     OutlinedButton(
-                        onClick = onAction,
+                        onClick = {
+                            itemHaptics.buttonTap()
+                            onAction()
+                        },
                         shape = CircleShape,
                         border = BorderStroke(1.dp, GpserColors.BorderGray),
                     ) {

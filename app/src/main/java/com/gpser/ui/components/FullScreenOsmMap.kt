@@ -24,6 +24,8 @@ import com.gpser.model.MovementPoint
 import com.gpser.model.RoutePoint
 import com.gpser.model.TargetLocation
 import com.gpser.ui.CameraCommand
+import com.gpser.ui.haptics.GpserHapticEffect
+import com.gpser.ui.haptics.performGpserHaptic
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -136,6 +138,7 @@ fun FullScreenOsmMap(
                     object : MapEventsReceiver {
                         override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
                             if (p != null) {
+                                this@apply.performGpserHaptic(GpserHapticEffect.BUTTON_TAP)
                                 latestOnMapTapped(p.latitude, p.longitude)
                             }
                             return true
@@ -143,6 +146,7 @@ fun FullScreenOsmMap(
 
                         override fun longPressHelper(p: GeoPoint?): Boolean {
                             if (p != null) {
+                                this@apply.performGpserHaptic(GpserHapticEffect.LONG_PRESS)
                                 latestOnMapTapped(p.latitude, p.longitude)
                             }
                             return true

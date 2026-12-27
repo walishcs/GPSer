@@ -5,6 +5,7 @@ import java.util.UUID
 enum class TravelMode {
     WALK,
     BIKE,
+    SCOOTER,
     CAR,
     TURBO,
 }
@@ -62,9 +63,9 @@ data class SpeedProfile(
         fun from(mode: TravelMode): SpeedProfile {
             return when (mode) {
                 TravelMode.WALK -> SpeedProfile(
-                    minSpeedMps = 1.0,
-                    maxSpeedMps = 1.8,
-                    avgSpeedMps = 1.35,
+                    minSpeedMps = 1.3,
+                    maxSpeedMps = 2.0,
+                    avgSpeedMps = 1.67,
                     minPauseIntervalSeconds = 45,
                     maxPauseIntervalSeconds = 120,
                     minPauseDurationSeconds = 2,
@@ -72,20 +73,30 @@ data class SpeedProfile(
                 )
 
                 TravelMode.BIKE -> SpeedProfile(
-                    minSpeedMps = 3.0,
-                    maxSpeedMps = 6.5,
-                    avgSpeedMps = 4.5,
+                    minSpeedMps = 4.5,
+                    maxSpeedMps = 6.7,
+                    avgSpeedMps = 5.56,
                     minPauseIntervalSeconds = 80,
                     maxPauseIntervalSeconds = 200,
                     minPauseDurationSeconds = 1,
                     maxPauseDurationSeconds = 3,
                 )
 
+                TravelMode.SCOOTER -> SpeedProfile(
+                    minSpeedMps = 11.5,
+                    maxSpeedMps = 16.5,
+                    avgSpeedMps = 13.89,
+                    minPauseIntervalSeconds = 85,
+                    maxPauseIntervalSeconds = 210,
+                    minPauseDurationSeconds = 1,
+                    maxPauseDurationSeconds = 3,
+                )
+
                 TravelMode.CAR -> SpeedProfile(
-                    minSpeedMps = 8.0,
-                    maxSpeedMps = 18.0,
-                    avgSpeedMps = 12.0,
-                    minPauseIntervalSeconds = 90,
+                    minSpeedMps = 18.0,
+                    maxSpeedMps = 26.5,
+                    avgSpeedMps = 22.22,
+                    minPauseIntervalSeconds = 100,
                     maxPauseIntervalSeconds = 240,
                     minPauseDurationSeconds = 1,
                     maxPauseDurationSeconds = 4,

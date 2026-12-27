@@ -6,7 +6,7 @@
 
   <p>
     <a href="https://github.com/walishcs/GPSer/releases/latest">
-      <img src="https://img.shields.io/badge/Release-26.12.2-1C1C1E?style=for-the-badge" alt="Release 26.12.2" />
+      <img src="https://img.shields.io/badge/Release-26.12.3-1C1C1E?style=for-the-badge" alt="Release 26.12.3" />
     </a>
     <img src="https://img.shields.io/badge/Android-10%2B%20(API%2029)-3A3A3C?style=for-the-badge&logo=android&logoColor=white" alt="Android 10+" />
     <img src="https://img.shields.io/badge/Material%203-1.5.0%20Expressive-6E6E73?style=for-the-badge" alt="Material 3 1.5.0 Expressive" />
@@ -35,9 +35,9 @@
         <sub><strong>滿版可縮放地圖</strong><br />浮動搜尋列、快捷晶片與單層停留狀態條</sub>
       </td>
       <td align="center" width="33%">
-        <img src="docs/screenshots/03-route-slider.png" width="220" alt="點到點路線與 4 段速度滑桿" />
+        <img src="docs/screenshots/03-route-slider.png" width="220" alt="點到點路線與 5 段速度滑桿" />
         <br />
-        <sub><strong>點到點路線與 4 段速度滑桿</strong><br />支援步行、騎車、開車與 150 km/h 極速</sub>
+        <sub><strong>點到點路線與 5 段速度滑桿</strong><br />步行、單車、機車、開車與 150 km/h 極速</sub>
       </td>
       <td align="center" width="33%">
         <img src="docs/screenshots/05-navigating.png" width="220" alt="導航移動中" />
@@ -54,7 +54,7 @@
       <td align="center" width="33%">
         <img src="docs/screenshots/06-floating-joystick.png" width="220" alt="跨 App 懸浮搖桿" />
         <br />
-        <sub><strong>跨 App 懸浮搖桿</strong><br />360° 類比控制、四段速度切換與一鍵收合</sub>
+        <sub><strong>跨 App 懸浮搖桿</strong><br />360° 類比控制、五段速度切換與觸覺回饋</sub>
       </td>
       <td align="center" width="33%">
         <img src="docs/screenshots/01-setup.png" width="220" alt="系統權限設定引導" />
@@ -69,18 +69,19 @@
 
 ## 核心特色
 
-- **真人連續移動語意**：每次點到點導航、自訂路線、隨機步行或搖桿移動結束後，都會自動將固定定位鎖定在當下停住的位置；下一次移動自動從該點出發，不跳回原起點。
-- **4 段速度滑桿（含極速模式）**：直覺滑桿一鍵切換速度檔位，並搭配自然速度微幅起伏與真實方位角：
+- **自然連續移動**：每次點到點導航、自訂路線、隨機步行或搖桿移動結束後，系統會自動停在當下位置；下一次移動直接從該點出發，不跳回原起點。
+- **5 段速度滑桿與 Android Haptics 觸覺回饋**：直覺滑桿一鍵切換五段速度，依 Material Design Android Haptics 原則區分滑桿刻度（`SEGMENT_TICK`）、開關切換（`TOGGLE_ON` / `TOGGLE_OFF`）、一般按鈕（`CONTEXT_CLICK`）與主操作確認（`CONFIRM`），並遵循系統觸覺設定：
 
 | 檔位 | 平均時速 | 模擬範圍 | 適用情境 |
 | --- | :---: | :---: | --- |
-| **步行** | 約 `5 km/h` | `3.6 – 6.5 km/h` | 日常散步、近距離移動 |
-| **騎車** | 約 `16 km/h` | `11 – 23 km/h` | 市區通勤、中短距離 |
-| **開車** | 約 `43 km/h` | `29 – 65 km/h` | 跨區移動、道路導航 |
+| **步行** | 約 `6 km/h` | `4.7 – 7.2 km/h` | 日常散步、近距離移動 |
+| **單車** | 約 `20 km/h` | `16 – 24 km/h` | 腳踏車通勤、短距離 |
+| **機車** | 約 `50 km/h` | `41 – 59 km/h` | 市區代步、中距離移動 |
+| **開車** | 約 `80 km/h` | `65 – 95 km/h` | 快速道路、跨區導航 |
 | **極速** | 約 `150 km/h` | `130 – 169 km/h` | 跨縣市快速長途移動 |
 
 - **滿版可縮放 OpenStreetMap 地圖**：Edge-to-Edge 全螢幕地圖，支援雙指縮放、拖曳、點擊選點與右側 `+` / `−` 快速縮放；地點搜尋支援地名（Nominatim / Photon）、直接輸入經緯度、`geo:` 分享連結匯入、最近搜尋紀錄與常用地點收藏。
-- **跨 App 懸浮搖桿**：在任何 App 上方透過 360° 類比搖桿即時移動，頂部按鈕可循環切換四段速度、自由拖曳位置或縮小成不擋畫面的迷你圓球，放開即固定在當下位置。
+- **跨 App 懸浮搖桿**：在任何 App 上方透過 360° 類比搖桿即時移動，頂部按鈕可循環切換五段速度、自由拖曳位置或縮小成不擋畫面的迷你圓球，推桿、到達外框邊界與放開皆有對應觸覺回饋，放開即固定在當下位置。
 - **安全防呆**：尚未啟動模擬時可直接設定初始起點；模擬執行中選擇「直接跳躍」時一律彈出二次確認視窗；「停在此處」與「關閉模擬（恢復真實 GPS）」清楚分開。
 - **系統診斷**：即時檢視 `GPS_PROVIDER`、`NETWORK_PROVIDER` 與 Google Play services `FusedLocationProviderClient` 狀態、固定點穩定度分數與可複製診斷報告。
 
@@ -103,7 +104,7 @@
 ### 步驟 2：選點與開始移動
 1. 首次啟動時，點擊地圖或搜尋框選擇起點並點 **「固定於此」**。
 2. 之後點擊地圖、搜尋地點或從「常用地點／最近搜尋」選擇下一個目的地，系統會自動從目前停留點規劃路線。
-3. 拖動底部滑桿選擇 **步行／騎車／開車／極速**，按下 **「開始導航」**；中途可隨時按 **「暫停」** 或 **「停在此處」** 將定位固定在當下座標。
+3. 拖動底部滑桿選擇 **步行／單車／機車／開車／極速**，按下 **「開始導航」**；中途可隨時按 **「暫停」** 或 **「停在此處」** 將定位固定在當下座標。
 4. 想完全恢復真實定位時，點底部 **「關閉模擬」** 或右上角選單中的 **「關閉模擬定位」**。
 
 ---
@@ -139,7 +140,7 @@ Jetpack Compose + Material 3 1.5.0 (Expressive) + Full-Screen osmdroid
 ## 建置與開發
 
 - **Application ID**：`com.gpser`
-- **版本號規則**：`YY.MM.N`（年份後兩碼 `.` 月份 `.` 該月第 N 次 Release，例如 `26.12.2`）
+- **版本號規則**：`YY.MM.N`（年份後兩碼 `.` 月份 `.` 該月第 N 次 Release，例如 `26.12.3`）
 - **工具鏈**：Gradle `9.3.1` · AGP `9.1.1` · Kotlin `2.2.21` · Compose BOM `2026.12.00` · Material 3 `1.5.0`
 - **Android SDK**：`minSdk 29` · `targetSdk 35` · `compileSdk 37`
 
