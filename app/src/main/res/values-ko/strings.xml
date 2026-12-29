@@ -263,4 +263,28 @@
     <string name="dialog_exit_body_idle">GPSer를 닫고 종료하시겠습니까?</string>
     <string name="dialog_exit_body_active">위치 시뮬레이션이 실행 중이며, 화면을 나가도 백그라운드에서 계속 동작합니다.</string>
     <string name="action_exit_app">종료</string>
+
+    <!-- Health Connect step sync -->
+    <string name="menu_step_sync_title">시스템 걸음 수 동기화</string>
+    <string name="menu_step_sync_subtitle_idle">시속 ≤ 10 km/h 이동 시 Health Connect에 자동 기록</string>
+    <string name="menu_step_sync_subtitle_active">오늘 %1$,d걸음 · 이번 +%2$,d</string>
+    <string name="menu_step_sync_subtitle_active_unknown_today">활성화됨 · 이번 +%1$,d걸음</string>
+    <string name="menu_step_sync_subtitle_need_permission">Health Connect 걸음 수 권한 필요</string>
+    <string name="menu_step_sync_subtitle_install">사용하려면 Health Connect 설치 또는 업데이트 필요</string>
+    <string name="menu_step_sync_subtitle_unsupported">이 기기는 Health Connect를 지원하지 않습니다</string>
+    <string name="step_badge_today">%1$,d걸음</string>
+    <string name="step_badge_today_with_session">%1$,d (+%2$,d)</string>
+    <string name="step_badge_session_only">+%1$,d걸음</string>
+    <string name="onboarding_health_title">시스템 걸음 수 동기화 (Health Connect)</string>
+    <string name="onboarding_health_ready">걸음 수 읽기 및 쓰기 권한 허용됨</string>
+    <string name="onboarding_health_pending">도보 및 저속 이동(≤ 10 km/h) 시 걸음 수를 자동 기록하도록 권한을 허용하세요</string>
+    <string name="onboarding_health_install">걸음 수 동기화를 사용하려면 Google Play에서 Health Connect를 설치하거나 업데이트하세요</string>
+    <string name="onboarding_health_unsupported">이 기기에서는 Health Connect를 사용할 수 없습니다</string>
+    <string name="onboarding_health_action">걸음 수 권한 허용</string>
+    <string name="onboarding_health_action_install">Health Connect 설치</string>
+    <string name="toast_step_sync_enabled">시스템 걸음 수 동기화가 켜졌습니다</string>
+    <string name="toast_step_sync_disabled">시스템 걸음 수 동기화가 꺼졌습니다</string>
+    <string name="toast_health_permission_required">먼저 Health Connect 걸음 수 권한을 허용해 주세요</string>
+    <string name="toast_health_unavailable">이 기기는 Health Connect를 지원하지 않습니다</string>
+    <string name="toast_health_install_required">먼저 Health Connect를 설치하거나 업데이트해 주세요</string>
 </resources>

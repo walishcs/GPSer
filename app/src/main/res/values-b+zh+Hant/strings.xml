@@ -263,4 +263,28 @@
     <string name="dialog_exit_body_idle">確定要關閉並離開 GPSer 嗎？</string>
     <string name="dialog_exit_body_active">模擬定位仍在執行中，離開畫面後會繼續於背景運作。</string>
     <string name="action_exit_app">離開</string>
+
+    <!-- Health Connect step sync -->
+    <string name="menu_step_sync_title">同步寫入系統步數</string>
+    <string name="menu_step_sync_subtitle_idle">移動時速 ≤ 10 km/h 時自動寫入 Health Connect</string>
+    <string name="menu_step_sync_subtitle_active">今日 %1$,d 步 · 本次 +%2$,d 步</string>
+    <string name="menu_step_sync_subtitle_active_unknown_today">已開啟 · 本次 +%1$,d 步</string>
+    <string name="menu_step_sync_subtitle_need_permission">需要 Health Connect 步數讀寫權限</string>
+    <string name="menu_step_sync_subtitle_install">需安裝或更新 Health Connect 才能使用</string>
+    <string name="menu_step_sync_subtitle_unsupported">此裝置不支援 Health Connect</string>
+    <string name="step_badge_today">今日 %1$,d 步</string>
+    <string name="step_badge_today_with_session">今日 %1$,d (+%2$,d)</string>
+    <string name="step_badge_session_only">+%1$,d 步</string>
+    <string name="onboarding_health_title">系統步數同步（Health Connect）</string>
+    <string name="onboarding_health_ready">已授予步數讀取與寫入權限</string>
+    <string name="onboarding_health_pending">允許讀寫步數，在步行或低速移動（≤ 10 km/h）時自動寫入系統步數</string>
+    <string name="onboarding_health_install">請先安裝或更新 Health Connect 以啟用步數同步</string>
+    <string name="onboarding_health_unsupported">此裝置未支援 Health Connect</string>
+    <string name="onboarding_health_action">授予步數權限</string>
+    <string name="onboarding_health_action_install">安裝 Health Connect</string>
+    <string name="toast_step_sync_enabled">已開啟系統步數同步</string>
+    <string name="toast_step_sync_disabled">已關閉系統步數同步</string>
+    <string name="toast_health_permission_required">請先授予 Health Connect 步數讀寫權限</string>
+    <string name="toast_health_unavailable">此裝置不支援 Health Connect</string>
+    <string name="toast_health_install_required">請先安裝或更新 Health Connect</string>
 </resources>

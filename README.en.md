@@ -6,7 +6,7 @@
 
   <p>
     <a href="https://github.com/walishcs/GPSer/releases/latest">
-      <img src="https://img.shields.io/badge/Release-26.12.6-1C1C1E?style=for-the-badge" alt="Release 26.12.6" />
+      <img src="https://img.shields.io/badge/Release-26.12.7-1C1C1E?style=for-the-badge" alt="Release 26.12.7" />
     </a>
     <img src="https://img.shields.io/badge/Android-10%2B%20(API%2029)-3A3A3C?style=for-the-badge&logo=android&logoColor=white" alt="Android 10+" />
     <img src="https://img.shields.io/badge/Material%203-1.5.0%20Expressive-6E6E73?style=for-the-badge" alt="Material 3 1.5.0 Expressive" />
@@ -89,6 +89,7 @@
 
 - **Full-Screen Zoomable OpenStreetMap**: Edge-to-edge map supporting pinch-to-zoom, panning, tap-to-pin, and right-side `+` / `−` zoom controls. Search supports place names (Nominatim / Photon), direct `lat, lng` coordinates, `geo:` share links, search history, and saved favorites.
 - **Cross-App Floating Joystick**: Overlay a 360° analog joystick on top of any app with 5-tier speed cycling, free repositioning, mini-puck collapse mode, tactile rim/release feedback, and automatic anchoring upon release.
+- **System Step Sync (Health Connect)**: Optionally converts simulated movement at speeds `≤ 10 km/h` (walking routes, random walk, and slow joystick movement) into realistic steps, periodically batch-writes them to Android Health Connect in the background, and displays today's system step total alongside session writes.
 - **Safety Guardrails**: Set an initial starting point directly before simulation starts; once active, direct teleports always require a two-step confirmation showing straight-line distance. "Stop Here" (anchor) and "Stop Simulation" (restore real GPS) are clearly separated.
 - **Location Diagnostics**: Inspect `GPS_PROVIDER`, `NETWORK_PROVIDER`, and Google Play services `FusedLocationProviderClient` status, fixed-point stability score, and copyable diagnostic reports.
 - **Multilingual (i18n)**: Supports English, Taiwanese, Traditional Chinese, Simplified Chinese, Japanese, Korean, Filipino, Indonesian, and Malay, with system-follow and instant in-app switching.
@@ -148,7 +149,7 @@ Jetpack Compose + Material 3 1.5.0 (Expressive) + Full-Screen osmdroid
 ## Build & Development
 
 - **Application ID**: `com.gpser`
-- **Versioning**: `YY.MM.N` (2-digit year `.` month `.` Nth release of the month, e.g. `26.12.6`)
+- **Versioning**: `YY.MM.N` (2-digit year `.` month `.` Nth release of the month, e.g. `26.12.7`)
 - **Toolchain**: Gradle `9.3.1` · AGP `9.1.1` · Kotlin `2.2.21` · Compose BOM `2026.12.00` · Material 3 `1.5.0`
 - **Android SDK**: `minSdk 29` · `targetSdk 35` · `compileSdk 37`
 

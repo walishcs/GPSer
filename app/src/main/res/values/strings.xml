@@ -265,4 +265,28 @@
     <string name="dialog_exit_body_idle">Are you sure you want to close and leave GPSer?</string>
     <string name="dialog_exit_body_active">Mock location is still active and will continue running in the background after leaving.</string>
     <string name="action_exit_app">Exit</string>
+
+    <!-- Health Connect step sync -->
+    <string name="menu_step_sync_title">Sync System Steps</string>
+    <string name="menu_step_sync_subtitle_idle">Auto-write to Health Connect while moving ≤ 10 km/h</string>
+    <string name="menu_step_sync_subtitle_active">Today %1$,d steps · Session +%2$,d</string>
+    <string name="menu_step_sync_subtitle_active_unknown_today">Enabled · Session +%1$,d steps</string>
+    <string name="menu_step_sync_subtitle_need_permission">Health Connect permission required</string>
+    <string name="menu_step_sync_subtitle_install">Install or update Health Connect to enable</string>
+    <string name="menu_step_sync_subtitle_unsupported">Health Connect is not supported on this device</string>
+    <string name="step_badge_today">%1$,d steps</string>
+    <string name="step_badge_today_with_session">%1$,d (+%2$,d)</string>
+    <string name="step_badge_session_only">+%1$,d steps</string>
+    <string name="onboarding_health_title">System Step Sync (Health Connect)</string>
+    <string name="onboarding_health_ready">Steps read &amp; write permissions granted</string>
+    <string name="onboarding_health_pending">Allow reading and writing steps so GPSer can log steps while walking (≤ 10 km/h)</string>
+    <string name="onboarding_health_install">Install or update Health Connect from Google Play to enable step sync</string>
+    <string name="onboarding_health_unsupported">Health Connect is unavailable on this device</string>
+    <string name="onboarding_health_action">Grant Step Access</string>
+    <string name="onboarding_health_action_install">Install Health Connect</string>
+    <string name="toast_step_sync_enabled">System step sync enabled</string>
+    <string name="toast_step_sync_disabled">System step sync disabled</string>
+    <string name="toast_health_permission_required">Please grant Health Connect step permissions first</string>
+    <string name="toast_health_unavailable">Health Connect is not supported on this device</string>
+    <string name="toast_health_install_required">Please install or update Health Connect first</string>
 </resources>

@@ -123,6 +123,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gpser.R
+import com.gpser.health.HealthConnectAvailability
+import com.gpser.health.StepSyncStatus
 import com.gpser.location.distanceMeters
 import com.gpser.model.FavoriteLocation
 import com.gpser.model.MockState
@@ -174,6 +176,8 @@ fun GpserMapScreen(
     onStopMovementAndFix: () -> Unit,
     onDisableSimulation: () -> Unit,
     onToggleJoystick: () -> Unit,
+    onToggleStepSync: (Boolean) -> Unit,
+    onRefreshStepSync: () -> Unit,
     onCenterOnCurrent: () -> Unit,
     onZoomIn: () -> Unit,
     onZoomOut: () -> Unit,
@@ -605,6 +609,8 @@ fun GpserMapScreen(
                     showMenuSheet = false
                     onToggleJoystick()
                 },
+                onToggleStepSync = onToggleStepSync,
+                onRefreshStepSync = onRefreshStepSync,
                 onDisableSimulation = {
                     showMenuSheet = false
                     onDisableSimulation()
@@ -1144,6 +1150,9 @@ private fun AnchorStatusPanel(
                     color = GpserColors.SecondaryGray,
                 )
             }
+            if (uiState.stepSyncStatus.isReadyToSync) {
+                StepCountBadge(status = uiState.stepSyncStatus)
+            }
             IconButton(
                 onClick = {
                     haptics.buttonTap()
@@ -1538,16 +1547,24 @@ private fun ActiveMovementPanel(
                     color = GpserColors.SecondaryGray,
                 )
             }
-            Surface(
-                shape = CircleShape,
-                color = if (uiState.travelMode.isHyper) GpserColors.InkBlack else GpserColors.SoftSurface,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(
-                    text = "%.1f km/h".format(uiState.currentSpeedMps * 3.6),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (uiState.travelMode.isHyper) GpserColors.PureWhite else GpserColors.InkBlack,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                )
+                if (uiState.stepSyncStatus.isReadyToSync) {
+                    StepCountBadge(status = uiState.stepSyncStatus)
+                }
+                Surface(
+                    shape = CircleShape,
+                    color = if (uiState.travelMode.isHyper) GpserColors.InkBlack else GpserColors.SoftSurface,
+                ) {
+                    Text(
+                        text = "%.1f km/h".format(uiState.currentSpeedMps * 3.6),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (uiState.travelMode.isHyper) GpserColors.PureWhite else GpserColors.InkBlack,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
             }
         }
 
@@ -2280,6 +2297,8 @@ private fun ControlMenuSheetContent(
     uiState: GpserUiState,
     selectedLanguage: AppLanguage,
     onToggleJoystick: () -> Unit,
+    onToggleStepSync: (Boolean) -> Unit,
+    onRefreshStepSync: () -> Unit,
     onDisableSimulation: () -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -2292,6 +2311,7 @@ private fun ControlMenuSheetContent(
         selectedLanguage.nativeLabel
     }
     val localizedStatusText = localizedStatusSummary(uiState)
+    val stepSync = uiState.stepSyncStatus
 
     Column(
         modifier = Modifier
@@ -2317,6 +2337,18 @@ private fun ControlMenuSheetContent(
             onClick = {
                 haptics.toggle(!uiState.joystickEnabled)
                 onToggleJoystick()
+            },
+        )
+
+        StepSyncMenuRow(
+            status = stepSync,
+            onToggle = { enabled ->
+                haptics.toggle(enabled)
+                onToggleStepSync(enabled)
+            },
+            onRefresh = {
+                haptics.buttonTap()
+                onRefreshStepSync()
             },
         )
 
@@ -2449,6 +2481,142 @@ private fun localizedStatusSummary(uiState: GpserUiState): String {
             MovementMode.POINT_TO_POINT_NAV,
             MovementMode.CUSTOM_ROUTE -> stringResource(R.string.status_route_moving)
         }
+    }
+}
+
+@Composable
+private fun StepCountBadge(status: StepSyncStatus) {
+    val label = when {
+        status.todayTotalSteps != null && status.sessionWrittenSteps > 0L -> {
+            stringResource(
+                R.string.step_badge_today_with_session,
+                status.todayTotalSteps,
+                status.sessionWrittenSteps,
+            )
+        }
+        status.todayTotalSteps != null -> {
+            stringResource(R.string.step_badge_today, status.todayTotalSteps)
+        }
+        else -> {
+            stringResource(R.string.step_badge_session_only, status.sessionWrittenSteps)
+        }
+    }
+    Surface(
+        shape = CircleShape,
+        color = GpserColors.SoftSurface,
+        border = BorderStroke(0.5.dp, GpserColors.DividerGray),
+        modifier = Modifier.testTag("step_count_badge"),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.DirectionsWalk,
+                contentDescription = null,
+                tint = GpserColors.InkBlack,
+                modifier = Modifier.size(13.dp),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = GpserColors.InkBlack,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StepSyncMenuRow(
+    status: StepSyncStatus,
+    onToggle: (Boolean) -> Unit,
+    onRefresh: () -> Unit,
+) {
+    val subtitle = when {
+        status.availability == HealthConnectAvailability.NOT_SUPPORTED -> {
+            stringResource(R.string.menu_step_sync_subtitle_unsupported)
+        }
+        status.availability == HealthConnectAvailability.UPDATE_REQUIRED -> {
+            stringResource(R.string.menu_step_sync_subtitle_install)
+        }
+        status.enabled && !status.permissionsGranted -> {
+            stringResource(R.string.menu_step_sync_subtitle_need_permission)
+        }
+        status.isReadyToSync && status.todayTotalSteps != null -> {
+            stringResource(
+                R.string.menu_step_sync_subtitle_active,
+                status.todayTotalSteps,
+                status.sessionWrittenSteps,
+            )
+        }
+        status.isReadyToSync -> {
+            stringResource(
+                R.string.menu_step_sync_subtitle_active_unknown_today,
+                status.sessionWrittenSteps,
+            )
+        }
+        status.permissionsGranted && status.todayTotalSteps != null -> {
+            stringResource(R.string.menu_step_sync_subtitle_idle) +
+                " · " + stringResource(R.string.step_badge_today, status.todayTotalSteps)
+        }
+        else -> {
+            stringResource(R.string.menu_step_sync_subtitle_idle)
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable {
+                if (status.isReadyToSync) {
+                    onRefresh()
+                } else {
+                    onToggle(!status.enabled)
+                }
+            }
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(if (status.isReadyToSync) GpserColors.InkBlack else GpserColors.SoftSurface),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.DirectionsWalk,
+                contentDescription = null,
+                tint = if (status.isReadyToSync) GpserColors.PureWhite else GpserColors.InkBlack,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.menu_step_sync_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = GpserColors.InkBlack,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (status.lastError != null && status.enabled) {
+                    GpserColors.StatusError
+                } else {
+                    GpserColors.SecondaryGray
+                },
+            )
+        }
+        Switch(
+            checked = status.enabled && status.permissionsGranted,
+            onCheckedChange = onToggle,
+            modifier = Modifier.testTag("toggle_step_sync"),
+        )
     }
 }
 

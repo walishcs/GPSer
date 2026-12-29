@@ -263,4 +263,28 @@
     <string name="dialog_exit_body_idle">GPSer を閉じて終了してもよろしいですか？</string>
     <string name="dialog_exit_body_active">位置情報シミュレーションは実行中です。画面を閉じてもバックグラウンドで継続します。</string>
     <string name="action_exit_app">終了</string>
+
+    <!-- Health Connect step sync -->
+    <string name="menu_step_sync_title">システム歩数を同期</string>
+    <string name="menu_step_sync_subtitle_idle">時速 ≤ 10 km/h の移動時に Health Connect へ自動記録</string>
+    <string name="menu_step_sync_subtitle_active">本日 %1$,d 歩 · 今回 +%2$,d 歩</string>
+    <string name="menu_step_sync_subtitle_active_unknown_today">有効 · 今回 +%1$,d 歩</string>
+    <string name="menu_step_sync_subtitle_need_permission">Health Connect の歩数権限が必要です</string>
+    <string name="menu_step_sync_subtitle_install">有効化には Health Connect のインストール／更新が必要です</string>
+    <string name="menu_step_sync_subtitle_unsupported">この端末は Health Connect に対応していません</string>
+    <string name="step_badge_today">%1$,d 歩</string>
+    <string name="step_badge_today_with_session">%1$,d (+%2$,d)</string>
+    <string name="step_badge_session_only">+%1$,d 歩</string>
+    <string name="onboarding_health_title">システム歩数同期（Health Connect）</string>
+    <string name="onboarding_health_ready">歩数の読み取り・書き込み権限が許可されています</string>
+    <string name="onboarding_health_pending">歩行・低速移動（≤ 10 km/h）時に歩数を自動記録するため権限を許可してください</string>
+    <string name="onboarding_health_install">歩数同期を使うには Google Play から Health Connect をインストール／更新してください</string>
+    <string name="onboarding_health_unsupported">この端末では Health Connect を利用できません</string>
+    <string name="onboarding_health_action">歩数権限を許可</string>
+    <string name="onboarding_health_action_install">Health Connect をインストール</string>
+    <string name="toast_step_sync_enabled">システム歩数同期を有効にしました</string>
+    <string name="toast_step_sync_disabled">システム歩数同期を無効にしました</string>
+    <string name="toast_health_permission_required">先に Health Connect の歩数権限を許可してください</string>
+    <string name="toast_health_unavailable">この端末は Health Connect に対応していません</string>
+    <string name="toast_health_install_required">先に Health Connect をインストールまたは更新してください</string>
 </resources>

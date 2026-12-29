@@ -263,4 +263,28 @@
     <string name="dialog_exit_body_idle">Sigurado ka bang gusto mong isara ang GPSer?</string>
     <string name="dialog_exit_body_active">Aktibo pa rin ang mock location at patuloy itong tatakbo sa background.</string>
     <string name="action_exit_app">Lumabas</string>
+
+    <!-- Health Connect step sync -->
+    <string name="menu_step_sync_title">I-sync ang System Steps</string>
+    <string name="menu_step_sync_subtitle_idle">Awtomatikong magsulat sa Health Connect habang ≤ 10 km/h</string>
+    <string name="menu_step_sync_subtitle_active">Ngayong araw %1$,d hakbang · Sesyon +%2$,d</string>
+    <string name="menu_step_sync_subtitle_active_unknown_today">Naka-on · Sesyon +%1$,d hakbang</string>
+    <string name="menu_step_sync_subtitle_need_permission">Kailangan ng pahintulot sa Health Connect</string>
+    <string name="menu_step_sync_subtitle_install">I-install o i-update ang Health Connect upang magamit</string>
+    <string name="menu_step_sync_subtitle_unsupported">Hindi sinusuportahan ng device na ito ang Health Connect</string>
+    <string name="step_badge_today">%1$,d hakbang</string>
+    <string name="step_badge_today_with_session">%1$,d (+%2$,d)</string>
+    <string name="step_badge_session_only">+%1$,d hakbang</string>
+    <string name="onboarding_health_title">Sync ng System Steps (Health Connect)</string>
+    <string name="onboarding_health_ready">Pinahintulutan ang pagbasa at pagsulat ng mga hakbang</string>
+    <string name="onboarding_health_pending">Payagan ang pagbasa at pagsulat ng hakbang habang naglalakad (≤ 10 km/h)</string>
+    <string name="onboarding_health_install">I-install o i-update ang Health Connect sa Google Play para sa step sync</string>
+    <string name="onboarding_health_unsupported">Hindi available ang Health Connect sa device na ito</string>
+    <string name="onboarding_health_action">Bigyan ng Pahintulot</string>
+    <string name="onboarding_health_action_install">I-install ang Health Connect</string>
+    <string name="toast_step_sync_enabled">Na-enable ang system step sync</string>
+    <string name="toast_step_sync_disabled">Na-disable ang system step sync</string>
+    <string name="toast_health_permission_required">Pakibigyan muna ng pahintulot ang Health Connect</string>
+    <string name="toast_health_unavailable">Hindi sinusuportahan ng device na ito ang Health Connect</string>
+    <string name="toast_health_install_required">Paki-install o i-update muna ang Health Connect</string>
 </resources>

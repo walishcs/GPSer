@@ -24,6 +24,8 @@ import com.gpser.domain.RouteSimulationEngine
 import com.gpser.domain.SimulationTick
 import com.gpser.domain.StepResult
 import com.gpser.fixed.FixedPointSessionStore
+import com.gpser.health.HealthConnectStepGateway
+import com.gpser.health.StepSyncCoordinator
 import com.gpser.location.AndroidLocationInjector
 import com.gpser.location.CompositeLocationInjector
 import com.gpser.location.FusedLocationDiagnosticsStore
@@ -70,6 +72,7 @@ class MockLocationService : Service() {
     private lateinit var injector: CompositeLocationInjector
     private val controller = MockControllerStore.instance
     private lateinit var mapPreferencesStore: MapPreferencesStore
+    private lateinit var stepSyncCoordinator: StepSyncCoordinator
     private val randomWalkEngine = RandomWalkEngine()
     private val routeSimulationEngine = RouteSimulationEngine()
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -79,8 +82,10 @@ class MockLocationService : Service() {
     private var randomWalkJob: Job? = null
     private var routeMovementJob: Job? = null
     private var travelModeObserverJob: Job? = null
+    private var stepSyncPreferenceJob: Job? = null
     @Volatile
     private var activeRouteSession: RouteSimulationEngine.Session? = null
+    private var lastRouteTraveledMeters = 0.0
     private var joystickMovementJob: Job? = null
     private var injectionLoopJob: Job? = null
     private var restorationJob: Job? = null
@@ -106,6 +111,9 @@ class MockLocationService : Service() {
         super.onCreate()
         createNotificationChannel(this)
         mapPreferencesStore = MapPreferencesStore(this)
+        stepSyncCoordinator = StepSyncCoordinator(
+            gateway = HealthConnectStepGateway(this),
+        )
         val onInjectionError: (String) -> Unit = { error ->
             handleInjectorError(error)
         }
@@ -129,6 +137,16 @@ class MockLocationService : Service() {
         )
         observeJoystickInput()
         observeLiveTravelModeChanges()
+        observeStepSyncPreference()
+    }
+
+    private fun observeStepSyncPreference() {
+        stepSyncPreferenceJob?.cancel()
+        stepSyncPreferenceJob = serviceScope.launch {
+            mapPreferencesStore.stepSyncEnabledFlow.collectLatest { enabled ->
+                stepSyncCoordinator.setEnabled(enabled)
+            }
+        }
     }
 
     private fun observeLiveTravelModeChanges() {
@@ -339,6 +357,7 @@ class MockLocationService : Service() {
         stopRandomWalkLoop()
         stopRouteMovementLoop()
         joystickActiveMoving = false
+        serviceScope.launch { stepSyncCoordinator.flush() }
 
         val anchoredPoint = controller.target.value
         val genericNames = setOf(
@@ -377,6 +396,7 @@ class MockLocationService : Service() {
         stopRandomWalkLoop()
         stopRouteMovementLoop()
         joystickActiveMoving = false
+        serviceScope.launch { stepSyncCoordinator.flush() }
 
         val nextTarget = runBlocking { mapPreferencesStore.getTargetOrNull() } ?: DEFAULT_TARGET
         val largeJump = isLargeFixedTargetJump(currentInjectedTarget, nextTarget)
@@ -417,6 +437,7 @@ class MockLocationService : Service() {
                 if (!vector.isActive) {
                     if (joystickActiveMoving) {
                         joystickActiveMoving = false
+                        stepSyncCoordinator.flush()
                         val stopped = controller.target.value.copy(name = locString(R.string.label_joystick_anchor))
                         anchorFixedAt(stopped)
                         controller.onStoppedMovementAndFixed(stopped)
@@ -444,12 +465,17 @@ class MockLocationService : Service() {
                     lastTickMs = nowMs
 
                     val speedMps = baseSpeedMps * vector.magnitude.toDouble()
+                    val stepDistanceMeters = speedMps * dtSeconds
                     val current = controller.target.value
                     val (nextLat, nextLng) = moveCoordinateByMeters(
                         latitude = current.latitude,
                         longitude = current.longitude,
                         bearingDegrees = vector.bearingDegrees,
-                        distanceMeters = speedMps * dtSeconds,
+                        distanceMeters = stepDistanceMeters,
+                    )
+                    stepSyncCoordinator.onMovement(
+                        distanceMeters = stepDistanceMeters,
+                        speedMps = speedMps,
                     )
                     val nextTarget = TargetLocation(
                         name = locString(R.string.label_joystick_moving),
@@ -540,8 +566,19 @@ class MockLocationService : Service() {
 
                 when (step) {
                     is StepResult.Moved -> {
+                        val previousPoint = current
                         current = step.point
                         heading = step.headingDeg
+                        val stepDistanceMeters = distanceMeters(
+                            startLatitude = previousPoint.lat,
+                            startLongitude = previousPoint.lng,
+                            endLatitude = step.point.lat,
+                            endLongitude = step.point.lng,
+                        )
+                        stepSyncCoordinator.onMovement(
+                            distanceMeters = stepDistanceMeters,
+                            speedMps = step.speedMps,
+                        )
                         val displayTarget = TargetLocation(
                             name = locString(R.string.label_random_walk_moving),
                             latitude = step.point.lat,
@@ -565,6 +602,7 @@ class MockLocationService : Service() {
                     }
 
                     is StepResult.ReachedBoundary -> {
+                        stepSyncCoordinator.flush()
                         val reachedTarget = TargetLocation(
                             name = locString(R.string.label_walk_anchor),
                             latitude = step.point.lat,
@@ -603,6 +641,7 @@ class MockLocationService : Service() {
         )
         activeRouteSession = session
         val startTick = session.currentProgress(now)
+        lastRouteTraveledMeters = startTick.progress.traveledMeters
         val startPoint = startTick.point
         val startTarget = TargetLocation(
             name = locString(R.string.label_route_start),
@@ -626,8 +665,15 @@ class MockLocationService : Service() {
             while (isActive) {
                 delay(MOVING_UPDATE_INTERVAL_MS)
                 val tick = session.advance(System.currentTimeMillis())
+                val deltaMeters = (tick.progress.traveledMeters - lastRouteTraveledMeters).coerceAtLeast(0.0)
+                lastRouteTraveledMeters = tick.progress.traveledMeters
+                stepSyncCoordinator.onMovement(
+                    distanceMeters = deltaMeters,
+                    speedMps = tick.speedMps,
+                )
                 publishRouteTick(tick = tick)
                 if (tick.reachedDestination) {
+                    stepSyncCoordinator.flush()
                     val arrivedTarget = TargetLocation(
                         name = locString(R.string.label_arrived_location),
                         latitude = tick.point.lat,
@@ -792,6 +838,7 @@ class MockLocationService : Service() {
         stopRandomWalkLoop()
         stopRouteMovementLoop()
         simulationEngine?.stopMotion()
+        serviceScope.launch { stepSyncCoordinator.flush() }
         if (controller.movementMode.value != MovementMode.FIXED) {
             controller.onMovementPaused()
         }
@@ -819,6 +866,7 @@ class MockLocationService : Service() {
                 return@launch
             }
 
+            stepSyncCoordinator.flush()
             val restorationState = awaitRestorationState()
             lifecycleGate.runIfCurrent(stopToken) {
                 publishInjectorHealth()
@@ -855,6 +903,7 @@ class MockLocationService : Service() {
     }
 
     override fun onDestroy() {
+        stepSyncPreferenceJob?.cancel()
         joystickMovementJob?.cancel()
         stopRandomWalkLoop()
         stopRouteMovementLoop()

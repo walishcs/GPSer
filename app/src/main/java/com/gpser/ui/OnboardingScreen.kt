@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gpser.R
+import com.gpser.health.HealthConnectAvailability
 import com.gpser.ui.haptics.rememberGpserHaptics
 import com.gpser.ui.theme.GpserColors
 
@@ -49,12 +50,15 @@ fun OnboardingScreen(
     areNotificationsEnabled: Boolean,
     isIgnoringBatteryOptimizations: Boolean,
     canDrawOverlays: Boolean,
+    healthConnectAvailability: HealthConnectAvailability = HealthConnectAvailability.NOT_SUPPORTED,
+    isHealthConnectGranted: Boolean = false,
     onOpenDeveloperOptions: () -> Unit,
     onOpenLocationSettings: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
     onOpenBatterySettings: () -> Unit,
     onOpenOverlaySettings: () -> Unit,
+    onOpenHealthConnectPermissions: () -> Unit = {},
     onRefreshStatus: () -> Unit,
     onContinue: () -> Unit,
 ) {
@@ -204,6 +208,32 @@ fun OnboardingScreen(
         )
 
         SetupItemCard(
+            title = stringResource(R.string.onboarding_health_title),
+            detail = stringResource(
+                when {
+                    healthConnectAvailability == HealthConnectAvailability.NOT_SUPPORTED ->
+                        R.string.onboarding_health_unsupported
+                    healthConnectAvailability == HealthConnectAvailability.UPDATE_REQUIRED ->
+                        R.string.onboarding_health_install
+                    isHealthConnectGranted ->
+                        R.string.onboarding_health_ready
+                    else ->
+                        R.string.onboarding_health_pending
+                },
+            ),
+            ready = isHealthConnectGranted,
+            actionLabel = stringResource(
+                if (healthConnectAvailability == HealthConnectAvailability.UPDATE_REQUIRED) {
+                    R.string.onboarding_health_action_install
+                } else {
+                    R.string.onboarding_health_action
+                },
+            ),
+            showAction = healthConnectAvailability != HealthConnectAvailability.NOT_SUPPORTED,
+            onAction = onOpenHealthConnectPermissions,
+        )
+
+        SetupItemCard(
             title = stringResource(R.string.onboarding_notification_title),
             detail = stringResource(
                 if (areNotificationsEnabled) {
@@ -252,6 +282,7 @@ private fun SetupItemCard(
     detail: String,
     ready: Boolean,
     actionLabel: String,
+    showAction: Boolean = true,
     onAction: () -> Unit,
 ) {
     Surface(
@@ -292,7 +323,7 @@ private fun SetupItemCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = GpserColors.SecondaryGray,
             )
-            if (!ready) {
+            if (!ready && showAction) {
                 val itemHaptics = rememberGpserHaptics()
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     OutlinedButton(

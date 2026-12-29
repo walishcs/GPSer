@@ -6,7 +6,7 @@
 
   <p>
     <a href="https://github.com/walishcs/GPSer/releases/latest">
-      <img src="https://img.shields.io/badge/Release-26.12.6-1C1C1E?style=for-the-badge" alt="Release 26.12.6" />
+      <img src="https://img.shields.io/badge/Release-26.12.7-1C1C1E?style=for-the-badge" alt="Release 26.12.7" />
     </a>
     <img src="https://img.shields.io/badge/Android-10%2B%20(API%2029)-3A3A3C?style=for-the-badge&logo=android&logoColor=white" alt="Android 10+" />
     <img src="https://img.shields.io/badge/Material%203-1.5.0%20Expressive-6E6E73?style=for-the-badge" alt="Material 3 1.5.0 Expressive" />
@@ -89,6 +89,7 @@
 
 - **滿版可縮放 OpenStreetMap 地圖**：Edge-to-Edge 全螢幕地圖，支援雙指縮放、拖曳、點擊選點與右側 `+` / `−` 快速縮放；地點搜尋支援地名（Nominatim / Photon）、直接輸入經緯度、`geo:` 分享連結匯入、最近搜尋紀錄與常用地點收藏。
 - **跨 App 懸浮搖桿**：在任何 App 上方透過 360° 類比搖桿即時移動，頂部按鈕可循環切換五段速度、自由拖曳位置或縮小成不擋畫面的迷你圓球，推桿、到達外框邊界與放開皆有對應觸覺回饋，放開即固定在當下位置。
+- **系統步數同步（Health Connect）**：選用開啟後，當模擬移動實際時速 `≤ 10 km/h`（包含步行導航、隨機步行與慢速懸浮搖桿），會依實際位移自動換算步數並定時批次寫入 Android Health Connect，同時於畫面顯示今日系統總步數與本次寫入步數。
 - **安全防呆**：尚未啟動模擬時可直接設定初始起點；模擬執行中選擇「直接跳躍」時一律彈出二次確認視窗；「停在此處」與「關閉模擬（恢復真實 GPS）」清楚分開。
 - **系統診斷**：即時檢視 `GPS_PROVIDER`、`NETWORK_PROVIDER` 與 Google Play services `FusedLocationProviderClient` 狀態、固定點穩定度分數與可複製診斷報告。
 - **多國語言支援（i18n）**：內建英文、臺語、繁體中文、簡體中文、日本語、한국어、Filipino、Bahasa Indonesia 與 Bahasa Melayu，可跟隨系統或於選單即時切換。
@@ -148,7 +149,7 @@ Jetpack Compose + Material 3 1.5.0 (Expressive) + Full-Screen osmdroid
 ## 建置與開發
 
 - **Application ID**：`com.gpser`
-- **版本號規則**：`YY.MM.N`（年份後兩碼 `.` 月份 `.` 該月第 N 次 Release，例如 `26.12.6`）
+- **版本號規則**：`YY.MM.N`（年份後兩碼 `.` 月份 `.` 該月第 N 次 Release，例如 `26.12.7`）
 - **工具鏈**：Gradle `9.3.1` · AGP `9.1.1` · Kotlin `2.2.21` · Compose BOM `2026.12.00` · Material 3 `1.5.0`
 - **Android SDK**：`minSdk 29` · `targetSdk 35` · `compileSdk 37`
 

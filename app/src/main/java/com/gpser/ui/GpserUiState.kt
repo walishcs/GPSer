@@ -1,5 +1,6 @@
 package com.gpser.ui
 
+import com.gpser.health.StepSyncStatus
 import com.gpser.model.CustomRouteDraft
 import com.gpser.model.DEFAULT_TARGET
 import com.gpser.model.FavoriteLocation
@@ -79,6 +80,7 @@ data class GpserUiState(
     val cameraCommand: CameraCommand? = null,
     val pendingJumpTarget: TargetLocation? = null,
     val joystickEnabled: Boolean = false,
+    val stepSyncStatus: StepSyncStatus = StepSyncStatus(),
 ) {
     val isSimulationActive: Boolean
         get() = appState == MockState.Running || appState == MockState.Paused

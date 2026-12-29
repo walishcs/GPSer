@@ -46,6 +46,8 @@ import com.gpser.data.RouteRepository
 import com.gpser.data.local.LocationDatabase
 import com.gpser.domain.MockControllerStore
 import com.gpser.domain.routing.OsrmRoutePlanner
+import com.gpser.health.HealthConnectAvailability
+import com.gpser.health.HealthConnectStepGateway
 import com.gpser.model.DiagnosticSnapshot
 import com.gpser.model.MovementMode
 import com.gpser.model.TargetLocation
@@ -104,6 +106,7 @@ class MainActivity : ComponentActivity() {
             val haptics = rememberGpserHaptics()
 
             val mapPreferencesStore = remember { MapPreferencesStore(this@MainActivity) }
+            val healthGateway = remember { HealthConnectStepGateway(this@MainActivity) }
             val favoriteRepository = remember {
                 FavoriteLocationRepository(LocationDatabase.get(this@MainActivity).locationDao())
             }
@@ -147,6 +150,7 @@ class MainActivity : ComponentActivity() {
             var areNotificationsEnabled by remember { mutableStateOf(false) }
             var isIgnoringBatteryOptimizations by remember { mutableStateOf(false) }
             var canDrawOverlays by remember { mutableStateOf(false) }
+            var pendingEnableStepSync by remember { mutableStateOf(false) }
             var diagnosticsSnapshot by remember { mutableStateOf<DiagnosticSnapshot?>(null) }
 
             fun refreshEnvironmentStatus() {
@@ -156,6 +160,7 @@ class MainActivity : ComponentActivity() {
                 areNotificationsEnabled = MockEnvironmentChecker.areNotificationsEnabled(this@MainActivity)
                 isIgnoringBatteryOptimizations = MockEnvironmentChecker.isIgnoringBatteryOptimizations(this@MainActivity)
                 canDrawOverlays = MockEnvironmentChecker.canDrawOverlays(this@MainActivity)
+                gpserViewModel.refreshStepSyncStatus(healthGateway, readTodaySteps = true)
             }
 
             fun readDiagnosticsOnDemand() {
@@ -261,6 +266,99 @@ class MainActivity : ComponentActivity() {
                 refreshEnvironmentStatus()
             }
 
+            val healthPermissionLauncher = rememberLauncherForActivityResult(
+                contract = HealthConnectStepGateway.createPermissionRequestContract(),
+            ) { granted ->
+                val hasAll = granted.containsAll(HealthConnectStepGateway.REQUIRED_PERMISSIONS)
+                if (hasAll) {
+                    if (pendingEnableStepSync) {
+                        gpserViewModel.setStepSyncEnabled(true)
+                        Toast.makeText(
+                            this@MainActivity,
+                            getString(R.string.toast_step_sync_enabled),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                } else {
+                    if (pendingEnableStepSync) {
+                        gpserViewModel.setStepSyncEnabled(false)
+                    }
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.toast_health_permission_required),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+                pendingEnableStepSync = false
+                gpserViewModel.refreshStepSyncStatus(healthGateway, readTodaySteps = true)
+            }
+
+            fun requestHealthConnectAccess(enableAfterGrant: Boolean) {
+                when (healthGateway.checkAvailability()) {
+                    HealthConnectAvailability.NOT_SUPPORTED -> {
+                        Toast.makeText(
+                            this@MainActivity,
+                            getString(R.string.toast_health_unavailable),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+
+                    HealthConnectAvailability.UPDATE_REQUIRED -> {
+                        Toast.makeText(
+                            this@MainActivity,
+                            getString(R.string.toast_health_install_required),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        openHealthConnectInstall()
+                    }
+
+                    HealthConnectAvailability.AVAILABLE -> {
+                        lifecycleScope.launch {
+                            if (healthGateway.hasPermissions()) {
+                                if (enableAfterGrant) {
+                                    gpserViewModel.setStepSyncEnabled(true)
+                                    Toast.makeText(
+                                        this@MainActivity,
+                                        getString(R.string.toast_step_sync_enabled),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                                gpserViewModel.refreshStepSyncStatus(healthGateway, readTodaySteps = true)
+                            } else {
+                                pendingEnableStepSync = enableAfterGrant
+                                runCatching {
+                                    healthPermissionLauncher.launch(HealthConnectStepGateway.REQUIRED_PERMISSIONS)
+                                }.onFailure {
+                                    pendingEnableStepSync = false
+                                    openHealthConnectSettings()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            fun handleToggleStepSync(enabled: Boolean) {
+                if (enabled) {
+                    requestHealthConnectAccess(enableAfterGrant = true)
+                } else {
+                    gpserViewModel.setStepSyncEnabled(false)
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.toast_step_sync_disabled),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
+
+            LaunchedEffect(uiState.stepSyncStatus.lastSyncAtMillis) {
+                if (uiState.stepSyncStatus.lastSyncAtMillis != null &&
+                    lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                ) {
+                    gpserViewModel.refreshStepSyncStatus(healthGateway, readTodaySteps = true)
+                }
+            }
+
             LaunchedEffect(pendingSharedLocation?.id) {
                 val req = pendingSharedLocation ?: return@LaunchedEffect
                 gpserViewModel.applySharedTarget(req.target)
@@ -323,12 +421,15 @@ class MainActivity : ComponentActivity() {
                         areNotificationsEnabled = areNotificationsEnabled,
                         isIgnoringBatteryOptimizations = isIgnoringBatteryOptimizations,
                         canDrawOverlays = canDrawOverlays,
+                        healthConnectAvailability = uiState.stepSyncStatus.availability,
+                        isHealthConnectGranted = uiState.stepSyncStatus.permissionsGranted,
                         onOpenDeveloperOptions = { openDeveloperOptions() },
                         onOpenLocationSettings = { openLocationSettings() },
                         onOpenAppSettings = { openAppDetailSettings() },
                         onOpenNotificationSettings = { openNotificationSettings() },
                         onOpenBatterySettings = { openBatteryOptimizationSettings() },
                         onOpenOverlaySettings = { openOverlayPermissionSettings() },
+                        onOpenHealthConnectPermissions = { requestHealthConnectAccess(enableAfterGrant = false) },
                         onRefreshStatus = { refreshEnvironmentStatus() },
                         onContinue = {
                             refreshEnvironmentStatus()
@@ -442,6 +543,10 @@ class MainActivity : ComponentActivity() {
                                     ).show()
                                 },
                                 onToggleJoystick = { toggleFloatingJoystick() },
+                                onToggleStepSync = { enabled -> handleToggleStepSync(enabled) },
+                                onRefreshStepSync = {
+                                    gpserViewModel.refreshStepSyncStatus(healthGateway, readTodaySteps = true)
+                                },
                                 onCenterOnCurrent = { gpserViewModel.centerOnCurrentPosition() },
                                 onZoomIn = { gpserViewModel.zoomIn() },
                                 onZoomOut = { gpserViewModel.zoomOut() },
@@ -609,6 +714,22 @@ class MainActivity : ComponentActivity() {
             Uri.parse("package:$packageName"),
         )
         runCatching { startActivity(intent) }
+            .onFailure { openAppDetailSettings() }
+    }
+
+    private fun openHealthConnectInstall() {
+        runCatching { startActivity(HealthConnectStepGateway.createInstallIntent()) }
+            .onFailure {
+                val webIntent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=${HealthConnectStepGateway.HEALTH_CONNECT_PACKAGE}"),
+                )
+                runCatching { startActivity(webIntent) }
+            }
+    }
+
+    private fun openHealthConnectSettings() {
+        runCatching { startActivity(HealthConnectStepGateway.createSettingsIntent()) }
             .onFailure { openAppDetailSettings() }
     }
 

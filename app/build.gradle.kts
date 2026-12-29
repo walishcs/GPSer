@@ -14,8 +14,8 @@ android {
         applicationId = "com.gpser"
         minSdk = 29
         targetSdk = 35
-        versionCode = 261206
-        versionName = "26.12.6"
+        versionCode = 261207
+        versionName = "26.12.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -79,6 +79,7 @@ dependencies {
 
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("androidx.health.connect:connect-client:1.1.0")
 
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.ui:ui")

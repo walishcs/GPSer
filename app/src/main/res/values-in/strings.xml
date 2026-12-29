@@ -263,4 +263,28 @@
     <string name="dialog_exit_body_idle">Yakin ingin menutup dan keluar dari GPSer?</string>
     <string name="dialog_exit_body_active">Simulasi lokasi masih aktif dan akan terus berjalan di latar belakang.</string>
     <string name="action_exit_app">Keluar</string>
+
+    <!-- Health Connect step sync -->
+    <string name="menu_step_sync_title">Sinkronkan Langkah Sistem</string>
+    <string name="menu_step_sync_subtitle_idle">Tulis otomatis ke Health Connect saat bergerak ≤ 10 km/h</string>
+    <string name="menu_step_sync_subtitle_active">Hari ini %1$,d langkah · Sesi +%2$,d</string>
+    <string name="menu_step_sync_subtitle_active_unknown_today">Aktif · Sesi +%1$,d langkah</string>
+    <string name="menu_step_sync_subtitle_need_permission">Perlu izin Health Connect</string>
+    <string name="menu_step_sync_subtitle_install">Pasang atau perbarui Health Connect untuk mengaktifkan</string>
+    <string name="menu_step_sync_subtitle_unsupported">Perangkat ini tidak mendukung Health Connect</string>
+    <string name="step_badge_today">%1$,d langkah</string>
+    <string name="step_badge_today_with_session">%1$,d (+%2$,d)</string>
+    <string name="step_badge_session_only">+%1$,d langkah</string>
+    <string name="onboarding_health_title">Sinkronisasi Langkah (Health Connect)</string>
+    <string name="onboarding_health_ready">Izin baca &amp; tulis langkah telah diberikan</string>
+    <string name="onboarding_health_pending">Izinkan baca dan tulis langkah agar GPSer mencatat langkah saat berjalan (≤ 10 km/h)</string>
+    <string name="onboarding_health_install">Pasang atau perbarui Health Connect dari Google Play untuk mengaktifkan</string>
+    <string name="onboarding_health_unsupported">Health Connect tidak tersedia di perangkat ini</string>
+    <string name="onboarding_health_action">Berikan Izin Langkah</string>
+    <string name="onboarding_health_action_install">Pasang Health Connect</string>
+    <string name="toast_step_sync_enabled">Sinkronisasi langkah sistem diaktifkan</string>
+    <string name="toast_step_sync_disabled">Sinkronisasi langkah sistem dinonaktifkan</string>
+    <string name="toast_health_permission_required">Harap berikan izin langkah Health Connect terlebih dahulu</string>
+    <string name="toast_health_unavailable">Perangkat ini tidak mendukung Health Connect</string>
+    <string name="toast_health_install_required">Harap pasang atau perbarui Health Connect terlebih dahulu</string>
 </resources>

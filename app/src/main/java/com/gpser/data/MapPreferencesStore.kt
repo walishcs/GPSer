@@ -46,6 +46,9 @@ class MapPreferencesStore internal constructor(
             runCatching { TravelMode.valueOf(raw) }.getOrDefault(TravelMode.WALK)
         }
 
+    val stepSyncEnabledFlow: Flow<Boolean> = dataStore.data
+        .map { prefs -> prefs[Keys.STEP_SYNC_ENABLED] ?: false }
+
     suspend fun saveTarget(target: TargetLocation) {
         dataStore.edit { prefs ->
             prefs[Keys.TARGET_NAME] = target.name
@@ -119,6 +122,16 @@ class MapPreferencesStore internal constructor(
         return prefs[Keys.DEFAULT_SNAP_TO_ROAD] ?: true
     }
 
+    suspend fun setStepSyncEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.STEP_SYNC_ENABLED] = enabled
+        }
+    }
+
+    suspend fun isStepSyncEnabled(): Boolean {
+        return dataStore.data.first()[Keys.STEP_SYNC_ENABLED] ?: false
+    }
+
     suspend fun saveRandomWalkConfig(config: RandomWalkConfig) {
         val normalized = config.normalized()
         dataStore.edit { prefs ->
@@ -150,6 +163,7 @@ class MapPreferencesStore internal constructor(
         val MOVEMENT_TAB: Preferences.Key<String> = stringPreferencesKey("movement_tab")
         val DEFAULT_TRAVEL_MODE: Preferences.Key<String> = stringPreferencesKey("default_travel_mode")
         val DEFAULT_SNAP_TO_ROAD: Preferences.Key<Boolean> = booleanPreferencesKey("default_snap_to_road")
+        val STEP_SYNC_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("step_sync_enabled")
         val RANDOM_WALK_RADIUS_METERS: Preferences.Key<Double> =
             doublePreferencesKey("random_walk_radius_meters")
         val RANDOM_WALK_MIN_SPEED_MPS: Preferences.Key<Double> =

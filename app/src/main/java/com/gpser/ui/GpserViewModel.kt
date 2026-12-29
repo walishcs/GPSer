@@ -14,6 +14,9 @@ import com.gpser.data.toPlannedRoute
 import com.gpser.domain.CustomRouteBuilder
 import com.gpser.domain.MockController
 import com.gpser.domain.routing.RoutePlanner
+import com.gpser.health.HealthConnectAvailability
+import com.gpser.health.StepSyncStore
+import com.gpser.health.StepWriteGateway
 import com.gpser.location.distanceMeters
 import com.gpser.model.FavoriteLocation
 import com.gpser.model.MapCameraSnapshot
@@ -74,6 +77,7 @@ class GpserViewModel(
         observeController()
         observeStorage()
         observeJoystick()
+        observeStepSync()
         restoreInitialState()
     }
 
@@ -624,6 +628,44 @@ class GpserViewModel(
         }
     }
 
+    fun setStepSyncEnabled(enabled: Boolean) {
+        StepSyncStore.instance.update { current ->
+            current.copy(
+                enabled = enabled,
+                lastError = if (!enabled) null else current.lastError,
+            )
+        }
+        viewModelScope.launch {
+            mapPreferencesStore.setStepSyncEnabled(enabled)
+        }
+    }
+
+    fun refreshStepSyncStatus(gateway: StepWriteGateway, readTodaySteps: Boolean = true) {
+        viewModelScope.launch {
+            val enabled = mapPreferencesStore.isStepSyncEnabled()
+            val availability = gateway.checkAvailability()
+            val granted = if (availability == HealthConnectAvailability.AVAILABLE) {
+                gateway.hasPermissions()
+            } else {
+                false
+            }
+            val todaySteps = if (readTodaySteps && granted) {
+                gateway.readTodayTotalSteps().getOrNull()
+            } else {
+                null
+            }
+            StepSyncStore.instance.update { current ->
+                current.copy(
+                    enabled = enabled,
+                    availability = availability,
+                    permissionsGranted = granted,
+                    todayTotalSteps = todaySteps ?: if (!granted) null else current.todayTotalSteps,
+                    lastError = if (granted) null else current.lastError,
+                )
+            }
+        }
+    }
+
     private fun selectDestination(target: TargetLocation, focusCamera: Boolean) {
         _uiState.update {
             it.copy(
@@ -793,6 +835,19 @@ class GpserViewModel(
         viewModelScope.launch {
             JoystickInputBridge.overlayRunning.collectLatest { running ->
                 _uiState.update { it.copy(joystickEnabled = running) }
+            }
+        }
+    }
+
+    private fun observeStepSync() {
+        viewModelScope.launch {
+            mapPreferencesStore.stepSyncEnabledFlow.collectLatest { enabled ->
+                StepSyncStore.instance.update { it.copy(enabled = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            StepSyncStore.instance.status.collectLatest { status ->
+                _uiState.update { it.copy(stepSyncStatus = status) }
             }
         }
     }
